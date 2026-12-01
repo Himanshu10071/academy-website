@@ -2,11 +2,11 @@
 
 import { VIDEO_CONTENT_TYPE, VIDEO_STATUS, type AdminLecture } from "@academy/shared";
 import Link from "next/link";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useAdminCatalog } from "../../hooks/use-admin-catalog";
 import { useAdminResource } from "../../hooks/use-admin-resource";
-import { useVideoUpload } from "../../hooks/use-video-upload";
+import { isLectureUploadActive, useLectureUpload } from "../../hooks/use-lecture-upload";
 import { getLecturePreview } from "../../lib/api/playback";
 import { formatDuration } from "../../lib/catalog-format";
 import { useAccount } from "../layout/AccountProvider";
@@ -15,39 +15,36 @@ import { AdminStatus } from "./AdminStatus";
 import { UploadProgress } from "./UploadProgress";
 
 export function LecturesAdmin({ courseId }: { courseId: string }) {
-  const { token } = useAccount();
+  const { token, userId } = useAccount();
   const api = useAdminCatalog();
   const load = useCallback(async () => {
     const [course, lectures] = await Promise.all([api.getCourse(courseId), api.listLectures(courseId)]);
     return { course, lectures };
   }, [api, courseId]);
-  const { data, setData, busy, error, reload, run } = useAdminResource(load);
-  const { upload, progress } = useVideoUpload();
+  const { data, setData, busy: saving, error, reload, run } = useAdminResource(load);
+  const { status: uploadStatus, upload } = useLectureUpload(userId, courseId);
+  const busy = saving || isLectureUploadActive(uploadStatus);
+  const previousUpload = useRef(uploadStatus);
   const [editing, setEditing] = useState<AdminLecture>();
   const [previewId, setPreviewId] = useState<string>();
   const [notice, setNotice] = useState("");
   const lectures = data?.lectures;
 
+  useEffect(() => {
+    if (previousUpload.current !== uploadStatus && (uploadStatus?.phase === "ready" || uploadStatus?.phase === "failed")) reload();
+    previousUpload.current = uploadStatus;
+  }, [reload, uploadStatus]);
+
   function uploadLecture(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const form = event.currentTarget;
     const file = (form.elements.namedItem("video") as HTMLInputElement).files?.[0];
     if (!file) return;
     const name = String(new FormData(form).get("name"));
 
     setNotice("");
-    void run(async () => {
-      await upload(file, () => api.startLectureUpload({ courseId, name, contentType: VIDEO_CONTENT_TYPE }), async (id, duration) => {
-        const lecture = await api.confirmLectureUpload(id, duration);
-        setData((previous) => previous && {
-          ...previous,
-          lectures: [...previous.lectures.filter((item) => item.id !== lecture.id), lecture]
-            .sort((left, right) => left.lectureNumber - right.lectureNumber),
-        });
-      });
-      form.reset();
-      setNotice("Lecture uploaded and ready.");
-    });
+    void upload(file, name).then((ready) => { if (ready) form.reset(); });
   }
 
   function saveLecture(lecture: AdminLecture, updates: { name?: string; isHidden?: boolean }) {
@@ -73,6 +70,10 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
     });
   }
 
+  const uploading = uploadStatus?.phase === "uploading" || uploadStatus?.phase === "confirming" ? uploadStatus : undefined;
+  const uploadProgress = uploading && <UploadProgress progress={uploading.progress}
+    label={uploading.phase === "confirming" ? "Confirming upload" : "Still uploading"} />;
+
   return (
     <>
       <Link className="catalog-back" href={`/admin/courses/${courseId}`}>← Edit course</Link>
@@ -82,11 +83,19 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
       {data && <div className="admin-grid">
         <section className="admin-panel">
           <h2>Upload a lecture</h2>
+          {uploadStatus?.phase === "ready" && <p role="status">{uploadStatus.name} uploaded and ready.</p>}
           <form className="admin-form" onSubmit={uploadLecture}>
+            {uploadStatus?.phase === "failed" && <div>
+              <p role="alert">{uploadStatus.name}: {uploadStatus.message}</p>
+              <button className="button button-secondary" type="button" disabled={busy} onClick={(event) => {
+                const form = event.currentTarget.form;
+                void uploadStatus.retry().then((ready) => { if (ready) form?.reset(); });
+              }}>Retry upload</button>
+            </div>}
             <fieldset disabled={busy}>
               <label>Lecture name<input name="name" required maxLength={150} /></label>
               <label>MP4 video<input name="video" type="file" accept={VIDEO_CONTENT_TYPE} required /></label>
-              <UploadProgress progress={progress} />
+              {uploading && !lectures?.some((lecture) => lecture.id === uploading.lectureId) && uploadProgress}
               <button className="button button-primary" type="submit">{busy ? "Working…" : "Upload lecture"}</button>
             </fieldset>
           </form>
@@ -97,7 +106,10 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
           <ol className="admin-list">{data.lectures.map((lecture, index) => <li key={lecture.id}>
             <div>
               <strong>{lecture.lectureNumber}. {lecture.name}</strong>
-              <p>{lecture.isHidden ? "Hidden" : "Visible"} · {lecture.videoStatus === VIDEO_STATUS.READY ? formatDuration(lecture.duration) : lecture.videoStatus}</p>
+              <p>{lecture.isHidden ? "Hidden" : "Visible"}{uploading?.lectureId !== lecture.id && <> · {lecture.videoStatus === VIDEO_STATUS.READY
+                ? formatDuration(lecture.duration)
+                : lecture.videoStatus === VIDEO_STATUS.UPLOADED ? "Awaiting upload confirmation" : lecture.videoStatus}</>}</p>
+              {uploading?.lectureId === lecture.id && uploadProgress}
             </div>
             <div className="actions">
               {lecture.videoStatus === VIDEO_STATUS.READY && <button className="button button-secondary" type="button"

@@ -1,7 +1,7 @@
-export function UploadProgress({ progress }: { progress: number | undefined }) {
+export function UploadProgress({ progress, label = "Upload progress" }: { progress: number | undefined; label?: string }) {
   if (progress === undefined) return null;
   return <label className="upload-progress">
-    Upload progress ({progress}%)
+    {label} ({progress}%)
     <progress value={progress} max={100} />
   </label>;
 }

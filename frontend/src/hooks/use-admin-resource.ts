@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "../lib/api/client";
 import { VideoUploadError } from "../lib/video-upload";
@@ -20,10 +20,10 @@ export function useAdminResource<T>(load: () => Promise<T>) {
     return () => { current = false; };
   }, [load, revision]);
 
-  function reload() {
+  const reload = useCallback(() => {
     setError("");
     setRevision((value) => value + 1);
-  }
+  }, []);
 
   async function run(work: () => Promise<void>) {
     if (running.current) return;

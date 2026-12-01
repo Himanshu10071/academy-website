@@ -198,6 +198,8 @@ All routes are under `/api/v1` except the webhook. Names below are the agreed st
 
 The bucket needs CORS configured to allow `PUT`, `Content-Type`, and `If-None-Match` from the frontend's address. Demos use `demos/<uuid>.mp4` and are verified when published. Maximum lecture size is an open decision (a single upload link supports up to 5 GB).
 
+The browser tracks active lecture uploads by admin and course in the current tab. In-app navigation preserves progress and confirmation. After a full reload or tab close, any unconfirmed reservation shows “Awaiting upload confirmation.” Preview appears only after the lecture is ready.
+
 ---
 
 ## 4. Frontend structure
