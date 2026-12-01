@@ -21,7 +21,15 @@ export function CoursesAdmin() {
       {data && <section className="admin-panel" aria-label="Course list">
         {data.length === 0 ? <p>No courses yet.</p> : <ul className="admin-list">{data.map((course) =>
           <li key={course.id}>
-            <div><strong>{course.name}</strong><p>{course.isPublished ? "Published" : "Draft"} · {formatPrice(course.pricePaise)}</p></div>
+            <div>
+              <strong>{course.name}</strong>
+              <p className="course-list-meta">
+                <span className={course.isPublished ? "course-publication is-published" : "course-publication"}>
+                  {course.isPublished ? "Published" : "Unpublished"}
+                </span>
+                {formatPrice(course.pricePaise)}
+              </p>
+            </div>
             <div className="actions">
               <Link className="button button-secondary" href={`/admin/courses/${course.id}`}>Edit course</Link>
               <Link className="button button-quiet" href={`/admin/courses/${course.id}/lectures`}>Lectures</Link>

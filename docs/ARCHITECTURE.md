@@ -242,6 +242,7 @@ Rules:
 - Checkout uses the order ID and amount returned by the backend.
 - My Courses shows refund eligibility from the backend and stops offering a request after the deadline. Student refund history lives at `/account/refunds`.
 - The admin Payments page opens on All payments. Its View filter switches to the refund queue, where admins can filter by status and approve, reject, or retry. `/admin/refunds` opens the same page with Refunds selected.
+- The admin Courses list shows Published and Unpublished badges using the course's saved publication state.
 - Refund revocation stops new playback links. Already-issued links retain the configured expiration.
 
 ---

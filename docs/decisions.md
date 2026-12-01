@@ -17,3 +17,4 @@
 - 2026-11-25 — Add the student refund request action to My Courses and show status and admin notes in refund history.
 - 2026-11-25 — Combine admin payment history and the refund queue in one Payments page with a view filter and refund status filter.
 - 2026-12-01 — Keep lecture upload progress across in-app navigation in the same tab.
+- 2026-12-01 — Label saved publication states explicitly in the admin Courses list.
