@@ -82,7 +82,7 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
 
   const uploading = uploadStatus?.phase === "uploading" || uploadStatus?.phase === "confirming" ? uploadStatus : undefined;
   const uploadProgress = uploading && <UploadProgress progress={uploading.progress}
-    label={uploading.phase === "confirming" ? "Confirming upload" : "Still uploading"} />;
+    label={uploading.phase === "confirming" ? "Confirming upload" : uploading.restarted ? "Uploading again" : "Still uploading"} />;
 
   return (
     <>
@@ -93,6 +93,8 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
       {data && <div className="admin-grid">
         <section className="admin-panel">
           <h2>Upload a lecture</h2>
+          {uploading?.phase === "uploading" && uploading.recoverable === false &&
+            <p role="status">Keep this tab open. The browser could not save the video locally for recovery.</p>}
           {uploadStatus?.phase === "ready" && <p role="status">{uploadStatus.name} uploaded and ready.</p>}
           <form className="admin-form" onSubmit={uploadLecture}>
             {uploadStatus?.phase === "failed" && <div>
@@ -138,6 +140,12 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
                 <button className="button button-secondary" type="button" disabled={busy} onClick={() => setEditing(undefined)}>Cancel</button>
               </form>
               : <>
+                {lecture.videoStatus === VIDEO_STATUS.UPLOADED && lecture.id !== uploadStatus?.lectureId &&
+                  <label>Reselect MP4 for {lecture.name}<input type="file" accept={VIDEO_CONTENT_TYPE} disabled={busy} onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (file) void upload(file, lecture.name, lecture.id);
+                  }} /></label>}
                 <button className="button button-secondary" type="button" disabled={busy || index === 0} onClick={() => move(index, -1)} aria-label={`Move ${lecture.name} up`}>↑</button>
                 <button className="button button-secondary" type="button" disabled={busy || index === data.lectures.length - 1} onClick={() => move(index, 1)} aria-label={`Move ${lecture.name} down`}>↓</button>
                 <button className="button button-secondary" type="button" disabled={busy} onClick={() => setEditing(lecture)}>Rename</button>

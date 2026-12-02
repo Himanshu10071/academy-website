@@ -29,6 +29,7 @@ export function adminCatalog(token: string) {
     orderLectures: (courseId: string, lectureIds: string[]) =>
       request<AdminLecture[]>(`/courses/${courseId}/lectures/order`, { method: "PUT", body: { lectureIds } }),
     startLectureUpload: (body: LectureUpload) => request<UploadTarget>("/lectures/upload-url", { method: "POST", body }),
+    renewLectureUpload: (id: string) => request<UploadTarget>(`/lectures/${id}/upload-url`, { method: "POST" }),
     confirmLectureUpload: (id: string, duration: number) =>
       request<AdminLecture>(`/lectures/${id}/confirm-upload`, { method: "POST", body: { duration } }),
     listDemos: () => request<AdminDemo[]>("/demos"),

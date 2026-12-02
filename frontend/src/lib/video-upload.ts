@@ -37,7 +37,7 @@ export function putVideo(target: UploadTarget, file: File, onProgress: (percent:
   return new Promise<void>((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(Math.floor(event.loaded / event.total * 100));
+      if (event.lengthComputable && event.total > 0) onProgress(Math.floor(event.loaded * 100 / event.total));
     };
     request.onload = () => {
       // A retry can get 412 when S3 received the first upload but its response was lost.

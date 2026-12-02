@@ -185,6 +185,7 @@ All routes are under `/api/v1` except the webhook. Names below are the agreed st
 - `GET /admin/courses/:id/lectures`, `PATCH /admin/lectures/:id`, `PUT /admin/courses/:id/lectures/order`: list, rename or hide, and reorder using the full set of lecture IDs.
 - `DELETE /admin/lectures/:id`: delete the lecture and return the remaining lectures in their new order. The backend locks the course, deletes the row and compacts numbering in one transaction, then deletes the stored video from S3 before committing. An S3 failure rolls back the database changes. If S3 already removed the object before a failed commit, retrying can still finish the database deletion.
 - `POST /admin/lectures/upload-url`: create an uploaded lecture and return a 15-minute S3 MP4 PUT URL and its required headers.
+- `POST /admin/lectures/:id/upload-url`: issue a fresh S3 PUT URL for the existing unconfirmed lecture.
 - `POST /admin/lectures/:id/confirm-upload`: verify the S3 object, save duration in seconds, and set the lecture `ready`.
 - `POST /admin/lectures/:id/preview` returns a temporary signed URL, expiry, and lecture metadata for a ready lecture. The admin lecture list opens an inline player and requests a replacement through this endpoint when the URL expires. Every request checks the current admin role and blocked status. Responses use `Cache-Control: no-store`.
 - `GET /admin/demos`, `POST /admin/demos/upload-url`, `PATCH /admin/demos/:id`, `PATCH /admin/demos/:id/publication`: list, upload an unpublished demo, edit metadata and display order, and toggle publication. Publishing verifies the S3 object.
@@ -199,7 +200,7 @@ All routes are under `/api/v1` except the webhook. Names below are the agreed st
 
 The bucket needs CORS configured to allow `PUT`, `Content-Type`, and `If-None-Match` from the frontend's address. Demos use `demos/<uuid>.mp4` and are verified when published. Maximum lecture size is an open decision (a single upload link supports up to 5 GB).
 
-The browser tracks active lecture uploads by admin and course in the current tab. In-app navigation preserves progress and confirmation. After a full reload or tab close, any unconfirmed reservation shows “Awaiting upload confirmation.” Preview appears only after the lecture is ready.
+The browser tracks active lecture uploads by admin and course. In-app navigation preserves the live transfer. After a full reload, reopening the lecture page recovers the MP4 saved in IndexedDB. The app first tries to confirm the existing S3 object. If the object is missing, it obtains a fresh signed URL and restarts the single PUT on the same lecture with a new progress percentage. When the browser lacks a local copy, the admin can reselect the MP4 on the existing lecture row. Preview appears only after the lecture is ready.
 
 ---
 
