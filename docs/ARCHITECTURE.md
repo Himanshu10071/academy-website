@@ -195,12 +195,18 @@ All routes are under `/api/v1` except the webhook. Names below are the agreed st
 ### 3.5 Video upload flow
 
 1. Admin asks for an upload link. The backend creates the lecture row (status `uploaded`) with a generated key such as `lectures/<courseId>/<uuid>.mp4`, and returns a short-lived presigned upload URL.
-2. The browser reads the video duration and uploads directly to the private bucket with the signed `Content-Type: video/mp4` and `If-None-Match: *` headers. The conditional PUT prevents reuse of the signed URL to overwrite a completed upload.
+2. The browser reads the video duration and sends the entire MP4 directly to the private bucket in one presigned S3 `PUT`. The request includes the signed `Content-Type: video/mp4` and `If-None-Match: *` headers. The conditional PUT prevents reuse of the signed URL to overwrite a completed upload.
 3. The admin confirms. The backend checks the object exists, then sets the status to `ready`. The `lecture_count` trigger updates the course.
 
 The bucket needs CORS configured to allow `PUT`, `Content-Type`, and `If-None-Match` from the frontend's address. Demos use `demos/<uuid>.mp4` and are verified when published. Maximum lecture size is an open decision (a single upload link supports up to 5 GB).
 
 The browser tracks active lecture uploads by admin and course. In-app navigation preserves the live transfer. After a full reload, reopening the lecture page recovers the MP4 saved in IndexedDB. The app first tries to confirm the existing S3 object. If the object is missing, it obtains a fresh signed URL and restarts the single PUT on the same lecture with a new progress percentage. When the browser lacks a local copy, the admin can reselect the MP4 on the existing lecture row. Preview appears only after the lecture is ready.
+
+#### Future scope: resumable multipart uploads
+
+Use S3 multipart uploads for lectures so the browser can upload the MP4 in parts. Save the upload ID and completed part receipts, then resume after refresh from the bytes S3 has accepted. Any unfinished part starts again. The backend completes the multipart upload and verifies the final object before marking the lecture ready.
+
+When this feature is implemented, explicitly grant the backend IAM user `s3:ListMultipartUploadParts` and `s3:AbortMultipartUpload` on `arn:aws:s3:::<bucket>/lectures/*`. The existing `s3:PutObject` grant covers starting the upload, sending parts, and completing it. In the bucket's CORS rule for the frontend, add `ETag` to `ExposeHeaders` so the browser can record each uploaded part's receipt. The current single-PUT flow requires no AWS changes for this future work.
 
 ---
 
@@ -428,7 +434,7 @@ Split work at boundaries reviewers can evaluate independently. For example, comm
 
 - Whether lecture titles and durations are public on the course page (assumed yes; video keys never).
 - Whether demo videos use signed URLs or a public CloudFront path.
-- Maximum lecture file size and whether to support multipart upload.
+- Maximum lecture file size and when to introduce resumable multipart uploads.
 - Hosting providers and whether the backend ships as a container.
 - UI styling approach and design system.
 - Whether to add a small query helper on top of `pg`.
