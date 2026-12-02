@@ -7,7 +7,7 @@ import type { PoolClient } from "pg";
 
 import { withTransaction } from "../../lib/db.ts";
 import { AppError } from "../../lib/errors.ts";
-import { videoObjectExists } from "../../lib/s3.ts";
+import { deleteLectureVideo, videoObjectExists } from "../../lib/s3.ts";
 import {
   mapAdminCourse, mapAdminDemo, mapAdminLecture, mapAdminTeacher, mapPublicCourse, mapPublicDemo, mapPublicLecture,
 } from "./catalog.mapper.ts";
@@ -113,6 +113,19 @@ export async function setLectureOrder(courseId: string, lectureIds: string[]) {
     }
     await repository.reorderLectures(client, courseId, lectureIds);
     return (await repository.listLectures(courseId, client)).map(mapAdminLecture);
+  });
+}
+
+export async function deleteLecture(id: string) {
+  const courseId = requireRow(await repository.findLectureCourseId(id), "Lecture");
+  return withTransaction(async (client) => {
+    await requireLockedCourse(client, courseId);
+    const videoKey = requireRow(await repository.deleteLecture(client, courseId, id), "Lecture");
+    const remaining = await repository.listLectures(courseId, client);
+    await repository.reorderLectures(client, courseId, remaining.map(({ id }) => id));
+    const ordered = (await repository.listLectures(courseId, client)).map(mapAdminLecture);
+    await deleteLectureVideo(videoKey);
+    return ordered;
   });
 }
 

@@ -18,3 +18,4 @@
 - 2026-11-25 — Combine admin payment history and the refund queue in one Payments page with a view filter and refund status filter.
 - 2026-12-01 — Keep lecture upload progress across in-app navigation in the same tab.
 - 2026-12-01 — Label saved publication states explicitly in the admin Courses list.
+- 2026-12-02 — Allow admins to delete a lecture and its private S3 video, and compact the remaining lecture numbers in the same database transaction as the row deletion.

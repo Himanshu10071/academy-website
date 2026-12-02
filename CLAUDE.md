@@ -123,6 +123,7 @@ Row Level Security is **enabled on every table with no policies**, and the Supab
 5. The S3 bucket is private. Unsigned S3 reads are denied. At launch, CloudFront with Origin Access Control will serve videos using CloudFront signed URLs.
 6. MVP uses a single compressed MP4 per lecture served with range requests. Adaptive streaming (HLS) is a possible future upgrade.
 7. Admins can preview ready uploads from the admin lecture list. Preview issues a temporary URL through the same signer and rechecks admin authorization on renewal. It creates no enrollment or payment.
+8. Admins can delete individual lectures from a course. The backend deletes the video and renumbers the remaining lectures in their existing order under the course lock.
 
 ### 9.3 Purchase
 1. Student asks to buy a course. The backend checks the course is published and the profile is complete.

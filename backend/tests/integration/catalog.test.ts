@@ -5,11 +5,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { app } from "../../src/app.ts";
 import { database } from "../../src/lib/db.ts";
+import { AppError } from "../../src/lib/errors.ts";
 
-const { verifyAccessToken, signVideoUpload, videoObjectExists, testDatabaseUrl } = vi.hoisted(() => ({
+const { verifyAccessToken, signVideoUpload, videoObjectExists, deleteLectureVideo, testDatabaseUrl } = vi.hoisted(() => ({
   verifyAccessToken: vi.fn(),
   signVideoUpload: vi.fn(),
   videoObjectExists: vi.fn(),
+  deleteLectureVideo: vi.fn(),
   testDatabaseUrl: process.env.DATABASE_URL_TEST,
 }));
 
@@ -19,7 +21,7 @@ vi.mock("../../src/config/env.ts", () => ({ env: {
 } }));
 vi.mock("../../src/lib/supabase-auth.ts", () => ({ verifyAccessToken }));
 vi.mock("../../src/lib/s3.ts", () => ({
-  signVideoUpload, videoObjectExists,
+  signVideoUpload, videoObjectExists, deleteLectureVideo,
   uploadHeaders: { "Content-Type": "video/mp4", "If-None-Match": "*" },
 }));
 
@@ -61,6 +63,14 @@ async function addLecture(courseId: string, name: string, number: number, status
   return { id, key };
 }
 
+it("allows the admin frontend to preflight a lecture DELETE request", async () => {
+  const response = await request(app).options(`${admin}/lectures/${randomUUID()}`)
+    .set("Origin", "http://localhost:3000")
+    .set("Access-Control-Request-Method", "DELETE");
+  expect(response.status).toBe(204);
+  expect(response.headers["access-control-allow-methods"].split(",")).toContain("DELETE");
+});
+
 describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
   beforeAll(async () => {
     const { rows: [row] } = await database.query<{ name: string }>("SELECT current_database() AS name");
@@ -97,6 +107,7 @@ describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
     ["get", "/courses/example"], ["patch", "/courses/example"], ["patch", "/courses/example/publication"],
     ["get", "/courses/example/lectures"], ["put", "/courses/example/lectures/order"],
     ["post", "/lectures/upload-url"], ["post", "/lectures/example/confirm-upload"], ["patch", "/lectures/example"],
+    ["delete", "/lectures/example"],
     ["get", "/demos"], ["post", "/demos/upload-url"], ["patch", "/demos/example/publication"],
     ["patch", "/demos/example"], ["patch", "/teachers/example"],
   ] as const)("protects admin %s %s before validation", async (method, path) => {
@@ -195,6 +206,52 @@ describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
     const hidden = await asAdmin(request(app).patch(`${admin}/lectures/${first.id}`)).send({ name: "Renamed", isHidden: true });
     expect(hidden.body).toMatchObject({ name: "Renamed", isHidden: true });
     expect((await asAdmin(request(app).get(`${admin}/courses/${id}`))).body.lectureCount).toBe(0);
+  });
+
+  it("deletes a middle lecture, keeps survivor IDs and order, and updates the visible count", async () => {
+    const course = await addCourse({ published: true });
+    const other = await addCourse();
+    const first = await addLecture(course.id, "First", 1, VIDEO_STATUS.READY);
+    const deleted = await addLecture(course.id, "Delete me", 2, VIDEO_STATUS.READY);
+    const third = await addLecture(course.id, "Third", 3, VIDEO_STATUS.READY);
+    const hidden = await addLecture(course.id, "Hidden", 4, VIDEO_STATUS.READY, true);
+    const unrelated = await addLecture(other.id, "Other course", 1, VIDEO_STATUS.READY);
+    const path = `${admin}/lectures/${deleted.id}`;
+
+    const response = await asAdmin(request(app).delete(path));
+    expect(response.status).toBe(200);
+    expect(response.body.map(({ id, lectureNumber }: { id: string; lectureNumber: number }) => [id, lectureNumber]))
+      .toEqual([[first.id, 1], [third.id, 2], [hidden.id, 3]]);
+    expect(deleteLectureVideo).toHaveBeenLastCalledWith(deleted.key);
+    expect(response.text).not.toContain("videoKey");
+    const detail = await request(app).get(`${prefix}/courses/${course.slug}`);
+    expect(detail.body.lectureCount).toBe(2);
+    expect(detail.body.lectures.map(({ id }: { id: string }) => id)).toEqual([first.id, third.id]);
+    const playback = await request(app).post(`${prefix}/lectures/${deleted.id}/playback`).set("Authorization", "Bearer catalog-student");
+    expect(playback.body.error.code).toBe(ERROR_CODE.NOT_FOUND);
+    expect((await asAdmin(request(app).delete(path))).status).toBe(404);
+    expect(deleteLectureVideo.mock.calls.filter(([key]) => key === deleted.key)).toHaveLength(1);
+    const otherLectures = await asAdmin(request(app).get(`${admin}/courses/${other.id}/lectures`));
+    expect(otherLectures.body).toMatchObject([{ id: unrelated.id, lectureNumber: 1 }]);
+  });
+
+  it("rolls back deletion and renumbering on S3 failure and can delete the final lecture on retry", async () => {
+    const course = await addCourse();
+    const first = await addLecture(course.id, "First", 1, VIDEO_STATUS.READY);
+    const second = await addLecture(course.id, "Second", 2, VIDEO_STATUS.READY);
+    const path = `${admin}/lectures/${first.id}`;
+    deleteLectureVideo.mockRejectedValueOnce(new AppError(503, ERROR_CODE.UPSTREAM_FAILED, "Could not delete the lecture video."));
+    const rejected = await asAdmin(request(app).delete(path));
+    expect(rejected.status).toBe(503);
+    expect(rejected.body.error.code).toBe(ERROR_CODE.UPSTREAM_FAILED);
+    const remaining = await asAdmin(request(app).get(`${admin}/courses/${course.id}/lectures`));
+    expect(remaining.body).toMatchObject([{ id: first.id, lectureNumber: 1 }, { id: second.id, lectureNumber: 2 }]);
+    expect((await asAdmin(request(app).get(`${admin}/courses/${course.id}`))).body.lectureCount).toBe(2);
+    expect((await asAdmin(request(app).delete(path))).body).toMatchObject([{ id: second.id, lectureNumber: 1 }]);
+    const last = await asAdmin(request(app).delete(`${admin}/lectures/${second.id}`));
+    expect(last.status).toBe(200);
+    expect(last.body).toEqual([]);
+    expect((await asAdmin(request(app).get(`${admin}/courses/${course.id}`))).body.lectureCount).toBe(0);
   });
 
   it("edits nullable catalog fields and creates unique editable slugs", async () => {

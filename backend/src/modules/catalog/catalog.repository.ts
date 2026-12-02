@@ -136,14 +136,23 @@ export async function updateLecture(client: PoolClient, id: string, input: Updat
   return rows[0];
 }
 
+export async function deleteLecture(client: PoolClient, courseId: string, id: string) {
+  const { rows: [lecture] } = await client.query<{ video_key: string }>(
+    "DELETE FROM public.lectures WHERE course_id = $1 AND id = $2 RETURNING video_key",
+    [courseId, id],
+  );
+  return lecture?.video_key;
+}
+
 export async function reorderLectures(client: PoolClient, courseId: string, ids: string[]) {
   await client.query("SET CONSTRAINTS public.lectures_course_number_key DEFERRED");
   await client.query(
     `UPDATE public.lectures AS lecture SET lecture_number = ordered.position::integer
      FROM unnest($2::uuid[]) WITH ORDINALITY AS ordered(id, position)
-     WHERE lecture.course_id = $1 AND lecture.id = ordered.id`,
+     WHERE lecture.course_id = $1 AND lecture.id = ordered.id AND lecture.lecture_number <> ordered.position`,
     [courseId, ids],
   );
+  await client.query("SET CONSTRAINTS public.lectures_course_number_key IMMEDIATE");
 }
 
 export async function listAdminDemos() {

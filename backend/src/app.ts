@@ -41,7 +41,7 @@ app.use((request, response, next) => {
 const frontendOrigin = new URL(env.FRONTEND_URL).origin;
 app.use(cors({
   origin: (origin, callback) => callback(null, origin === frontendOrigin),
-  methods: ["GET", "POST", "PATCH", "PUT", "OPTIONS"],
+  methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Authorization", "Content-Type"],
   exposedHeaders: ["x-request-id"],
 }));

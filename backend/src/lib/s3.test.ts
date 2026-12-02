@@ -1,11 +1,15 @@
-import { VIDEO_CONTENT_TYPE } from "@academy/shared";
-import { expect, it, vi } from "vitest";
+import { DeleteObjectCommand, S3ServiceException } from "@aws-sdk/client-s3";
+import { ERROR_CODE, VIDEO_CONTENT_TYPE } from "@academy/shared";
+import { afterEach, expect, it, vi } from "vitest";
 
-import { signVideoUpload, uploadHeaders } from "./s3.ts";
+import { deleteLectureVideo, s3, signVideoUpload, uploadHeaders } from "./s3.ts";
 
 vi.mock("../config/env.ts", () => ({
   env: { AWS_REGION: "ap-south-1", S3_BUCKET: "academy-test-bucket", AWS_ACCESS_KEY_ID: "fake-key", AWS_SECRET_ACCESS_KEY: "fake-secret" },
 }));
+
+const key = "lectures/course-id/lecture-id.mp4";
+afterEach(() => vi.restoreAllMocks());
 
 it("presigns MP4 PUTs for 15 minutes and signs both required headers", async () => {
   const key = "lectures/test-course/test-lecture.mp4";
@@ -14,4 +18,22 @@ it("presigns MP4 PUTs for 15 minutes and signs both required headers", async () 
   expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
   expect(url.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toEqual(expect.arrayContaining(["content-type", "if-none-match"]));
   expect(uploadHeaders).toEqual({ "Content-Type": VIDEO_CONTENT_TYPE, "If-None-Match": "*" });
+});
+
+it.each([404, 412])("treats an absent current object as success after S3 returns %s", async (httpStatusCode) => {
+  const send = vi.spyOn(s3, "send").mockRejectedValue(new S3ServiceException({
+    name: "Fixture", $fault: "client", $metadata: { httpStatusCode },
+  }));
+  await expect(deleteLectureVideo(key)).resolves.toBeUndefined();
+  expect(send.mock.calls[0]?.[0]).toBeInstanceOf(DeleteObjectCommand);
+  expect(send.mock.calls[0]?.[0].input).toEqual({ Bucket: "academy-test-bucket", Key: key, IfMatch: "*" });
+});
+
+it("returns a safe retryable error when S3 denies deletion", async () => {
+  vi.spyOn(s3, "send").mockRejectedValue(new S3ServiceException({
+    name: "AccessDenied", $fault: "client", $metadata: { httpStatusCode: 403 },
+  }));
+  await expect(deleteLectureVideo(key)).rejects.toMatchObject({
+    status: 503, code: ERROR_CODE.UPSTREAM_FAILED, message: "Could not delete the lecture video. Please try again.",
+  });
 });

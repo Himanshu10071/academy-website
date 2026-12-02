@@ -1,4 +1,4 @@
-import { HeadObjectCommand, PutObjectCommand, S3Client, S3ServiceException } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client, S3ServiceException } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ERROR_CODE, VIDEO_CONTENT_TYPE } from "@academy/shared";
 
@@ -34,5 +34,15 @@ export async function videoObjectExists(key: string) {
   } catch (error) {
     if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 404) return false;
     throw new AppError(503, ERROR_CODE.UPSTREAM_FAILED, "Could not verify the video upload.");
+  }
+}
+
+export async function deleteLectureVideo(key: string) {
+  try {
+    await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: key, IfMatch: "*" }), { abortSignal: AbortSignal.timeout(10_000) });
+  } catch (error) {
+    // An earlier attempt may have removed the object before the database could commit.
+    if (error instanceof S3ServiceException && (error.$metadata.httpStatusCode === 404 || error.$metadata.httpStatusCode === 412)) return;
+    throw new AppError(503, ERROR_CODE.UPSTREAM_FAILED, "Could not delete the lecture video. Please try again.");
   }
 }

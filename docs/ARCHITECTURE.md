@@ -183,6 +183,7 @@ All routes are under `/api/v1` except the webhook. Names below are the agreed st
 - `GET` and `POST /admin/courses`, `GET` and `PATCH /admin/courses/:id`: list, create, read, and edit. Prices are in paise. Slugs are generated on creation and can be edited.
 - `PATCH /admin/courses/:id/publication`: toggle `isPublished`. Publishing requires a teacher, a description, a thumbnail, and at least one ready, visible lecture.
 - `GET /admin/courses/:id/lectures`, `PATCH /admin/lectures/:id`, `PUT /admin/courses/:id/lectures/order`: list, rename or hide, and reorder using the full set of lecture IDs.
+- `DELETE /admin/lectures/:id`: delete the lecture and return the remaining lectures in their new order. The backend locks the course, deletes the row and compacts numbering in one transaction, then deletes the stored video from S3 before committing. An S3 failure rolls back the database changes. If S3 already removed the object before a failed commit, retrying can still finish the database deletion.
 - `POST /admin/lectures/upload-url`: create an uploaded lecture and return a 15-minute S3 MP4 PUT URL and its required headers.
 - `POST /admin/lectures/:id/confirm-upload`: verify the S3 object, save duration in seconds, and set the lecture `ready`.
 - `POST /admin/lectures/:id/preview` returns a temporary signed URL, expiry, and lecture metadata for a ready lecture. The admin lecture list opens an inline player and requests a replacement through this endpoint when the URL expires. Every request checks the current admin role and blocked status. Responses use `Cache-Control: no-store`.
@@ -288,7 +289,7 @@ Frontend variables are `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_
 
 Secret hygiene:
 - The database connection string, AWS keys, CloudFront private key, Razorpay secret, and webhook secret exist only on the backend host. The Supabase service key is not used anywhere.
-- The AWS user must have the narrowest permissions possible: upload to and read from one bucket, nothing else.
+- Scope the backend IAM user's upload and read permissions to the private video bucket. Grant `s3:DeleteObject` on `arn:aws:s3:::<bucket>/lectures/*` for lecture deletion. On a versioned bucket, S3 adds a delete marker and retains prior versions.
 - Use Razorpay test keys and a separate development Supabase project until launch.
 - Never paste real secrets into a prompt, a log, or a commit.
 

@@ -56,6 +56,9 @@ adminCatalogRoutes.put("/courses/:id/lectures/order", validateId, validate(order
 adminCatalogRoutes.patch("/lectures/:id", validateId, validate(updateLectureSchema), async (_request, response) => {
   response.json(await catalog.updateLecture(response.locals.validatedParams.id, response.locals.validated));
 });
+adminCatalogRoutes.delete("/lectures/:id", validateId, async (_request, response) => {
+  response.json(await catalog.deleteLecture(response.locals.validatedParams.id));
+});
 
 adminCatalogRoutes.get("/demos", async (_request, response) => {
   response.json(await catalog.listAdminDemos());
