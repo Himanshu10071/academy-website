@@ -10,7 +10,7 @@ export async function apiRequest<T>(
   path: string,
   token?: string,
   { signal, body, method = body ? "PATCH" : "GET" }: {
-    signal?: AbortSignal; body?: object; method?: "GET" | "POST" | "PATCH" | "PUT";
+    signal?: AbortSignal; body?: object; method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   } = {},
 ): Promise<T> {
   const baseUrl = process.env.NEXT_PUBLIC_API_URL;

@@ -82,5 +82,13 @@ export function useLectureUpload(adminId: string | undefined, courseId: string) 
     return attempt();
   }
 
-  return { status, upload };
+  function forget(lectureId: string) {
+    const current = uploads.get(key);
+    if (current?.lectureId === lectureId && !isLectureUploadActive(current)) {
+      uploads.delete(key);
+      for (const listener of listeners) listener();
+    }
+  }
+
+  return { status, upload, forget };
 }

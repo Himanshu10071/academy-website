@@ -25,6 +25,7 @@ export function adminCatalog(token: string) {
     publishCourse: (id: string, isPublished: boolean) => request<AdminCourse>(`/courses/${id}/publication`, { body: { isPublished } }),
     listLectures: (courseId: string) => request<AdminLecture[]>(`/courses/${courseId}/lectures`),
     updateLecture: (id: string, body: UpdateLecture) => request<AdminLecture>(`/lectures/${id}`, { body }),
+    deleteLecture: (id: string) => request<AdminLecture[]>(`/lectures/${id}`, { method: "DELETE" }),
     orderLectures: (courseId: string, lectureIds: string[]) =>
       request<AdminLecture[]>(`/courses/${courseId}/lectures/order`, { method: "PUT", body: { lectureIds } }),
     startLectureUpload: (body: LectureUpload) => request<UploadTarget>("/lectures/upload-url", { method: "POST", body }),

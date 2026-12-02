@@ -12,6 +12,7 @@ import { formatDuration } from "../../lib/catalog-format";
 import { useAccount } from "../layout/AccountProvider";
 import { PlaybackVideo } from "../player/PlaybackVideo";
 import { AdminStatus } from "./AdminStatus";
+import { DeleteLectureDialog } from "./DeleteLectureDialog";
 import { UploadProgress } from "./UploadProgress";
 
 export function LecturesAdmin({ courseId }: { courseId: string }) {
@@ -22,10 +23,11 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
     return { course, lectures };
   }, [api, courseId]);
   const { data, setData, busy: saving, error, reload, run } = useAdminResource(load);
-  const { status: uploadStatus, upload } = useLectureUpload(userId, courseId);
+  const { status: uploadStatus, upload, forget } = useLectureUpload(userId, courseId);
   const busy = saving || isLectureUploadActive(uploadStatus);
   const previousUpload = useRef(uploadStatus);
   const [editing, setEditing] = useState<AdminLecture>();
+  const [deleting, setDeleting] = useState<AdminLecture>();
   const [previewId, setPreviewId] = useState<string>();
   const [notice, setNotice] = useState("");
   const lectures = data?.lectures;
@@ -68,6 +70,14 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
       const ordered = await api.orderLectures(courseId, ids);
       setData((previous) => previous && { ...previous, lectures: ordered });
     });
+  }
+
+  async function deleteLecture(lecture: AdminLecture) {
+    const remaining = await api.deleteLecture(lecture.id);
+    setData((previous) => previous && { ...previous, lectures: remaining });
+    if (previewId === lecture.id) setPreviewId(undefined);
+    forget(lecture.id);
+    setNotice(`${lecture.name} deleted.`);
   }
 
   const uploading = uploadStatus?.phase === "uploading" || uploadStatus?.phase === "confirming" ? uploadStatus : undefined;
@@ -133,6 +143,8 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
                 <button className="button button-secondary" type="button" disabled={busy} onClick={() => setEditing(lecture)}>Rename</button>
                 <button className="button button-quiet" type="button" disabled={busy}
                   onClick={() => saveLecture(lecture, { isHidden: !lecture.isHidden })}>{lecture.isHidden ? "Unhide" : "Hide"}</button>
+                <button className="button button-quiet" type="button" disabled={busy}
+                  aria-label={`Delete ${lecture.name}`} onClick={() => setDeleting(lecture)}>Delete</button>
               </>}
             </div>
             {token && previewId === lecture.id && lecture.videoStatus === VIDEO_STATUS.READY &&
@@ -143,6 +155,10 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
           </li>)}</ol>
         </section>
       </div>}
+      {deleting && data && <DeleteLectureDialog name={deleting.name}
+        isLastVisible={data.course.isPublished && !deleting.isHidden && deleting.videoStatus === VIDEO_STATUS.READY
+          && data.lectures.filter((lecture) => !lecture.isHidden && lecture.videoStatus === VIDEO_STATUS.READY).length === 1}
+        onDelete={() => deleteLecture(deleting)} onClose={() => setDeleting(undefined)} />}
     </>
   );
 }

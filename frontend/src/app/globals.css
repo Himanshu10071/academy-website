@@ -59,6 +59,8 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .button-secondary, .button-quiet { background: transparent; color: var(--text); }
 .button-secondary { border-color: #545f7c; }
 .button-secondary:hover:not(:disabled), .button-quiet:hover:not(:disabled) { background: #ffffff0d; }
+.button-danger { background: #a92e43; color: #fff; }
+.button-danger:hover:not(:disabled) { background: #922639; }
 
 .hero {
   background: radial-gradient(ellipse at 78% 18%, #303b66 0%, transparent 58%), linear-gradient(135deg, #1a2037, #10121b 78%);
