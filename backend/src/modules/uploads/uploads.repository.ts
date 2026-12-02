@@ -18,8 +18,8 @@ export async function insertLectureUpload(client: PoolClient, id: string, key: s
 }
 
 export async function findLectureUpload(id: string) {
-  const { rows } = await database.query<{ course_id: string; video_key: string }>(
-    "SELECT course_id, video_key FROM public.lectures WHERE id = $1", [id],
+  const { rows } = await database.query<{ course_id: string; video_key: string; video_status: string }>(
+    "SELECT course_id, video_key, video_status FROM public.lectures WHERE id = $1", [id],
   );
   return rows[0];
 }

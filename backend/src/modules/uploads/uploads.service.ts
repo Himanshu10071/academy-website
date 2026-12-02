@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ERROR_CODE, type DemoUpload, type LectureUpload } from "@academy/shared";
+import { ERROR_CODE, VIDEO_STATUS, type DemoUpload, type LectureUpload } from "@academy/shared";
 
 import { withTransaction } from "../../lib/db.ts";
 import { AppError } from "../../lib/errors.ts";
@@ -31,6 +31,15 @@ export async function confirmLectureUpload(id: string, duration: number) {
     if (!updated) throw new AppError(404, ERROR_CODE.NOT_FOUND, "Lecture not found.");
     return mapConfirmation(updated);
   });
+}
+
+export async function renewLectureUpload(id: string) {
+  const row = await repository.findLectureUpload(id);
+  if (!row) throw new AppError(404, ERROR_CODE.NOT_FOUND, "Lecture not found.");
+  if (row.video_status !== VIDEO_STATUS.UPLOADED) {
+    throw new AppError(409, ERROR_CODE.CONFLICT, "The lecture is no longer awaiting an upload.");
+  }
+  return mapUpload(id, await signVideoUpload(row.video_key), uploadHeaders);
 }
 
 export async function createDemoUpload(adminId: string, input: DemoUpload) {

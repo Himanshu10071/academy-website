@@ -107,6 +107,7 @@ describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
     ["get", "/courses/example"], ["patch", "/courses/example"], ["patch", "/courses/example/publication"],
     ["get", "/courses/example/lectures"], ["put", "/courses/example/lectures/order"],
     ["post", "/lectures/upload-url"], ["post", "/lectures/example/confirm-upload"], ["patch", "/lectures/example"],
+    ["post", "/lectures/example/upload-url"],
     ["delete", "/lectures/example"],
     ["get", "/demos"], ["post", "/demos/upload-url"], ["patch", "/demos/example/publication"],
     ["patch", "/demos/example"], ["patch", "/teachers/example"],
@@ -177,6 +178,11 @@ describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
     expect(upload.status).toBe(201);
     const key = `lectures/${course.id}/${upload.body.id}.mp4`;
     expect(signVideoUpload).toHaveBeenLastCalledWith(key);
+    const renewPath = `${admin}/lectures/${upload.body.id}/upload-url`;
+    const renewed = await asAdmin(request(app).post(renewPath));
+    expect(renewed.status).toBe(200);
+    expect(renewed.body).toMatchObject({ id: upload.body.id });
+    expect(signVideoUpload).toHaveBeenLastCalledWith(key);
     const confirm = `${admin}/lectures/${upload.body.id}/confirm-upload`;
     videoObjectExists.mockResolvedValueOnce(false);
     const missing = await asAdmin(request(app).post(confirm)).send({ duration: 123 });
@@ -188,6 +194,7 @@ describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
     videoObjectExists.mockResolvedValueOnce(true);
     const confirmed = await asAdmin(request(app).post(confirm)).send({ duration: 123 });
     expect(confirmed.body).toMatchObject({ videoStatus: VIDEO_STATUS.READY, duration: 123 });
+    expect((await asAdmin(request(app).post(renewPath))).status).toBe(409);
     const published = await asAdmin(request(app).patch(`${admin}/courses/${course.id}/publication`)).send({ isPublished: true });
     expect(published.body).toMatchObject({ isPublished: true, lectureCount: 1 });
   });
