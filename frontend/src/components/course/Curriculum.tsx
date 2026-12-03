@@ -23,6 +23,7 @@ export function Curriculum({ lectures, watchLinks, activeId }: {
         </span>
         <span className="curriculum-meta">
           {lecture.duration !== null && <span className="media-duration">{formatDuration(lecture.duration)}</span>}
+          {active && <span className="curriculum-current">Current</span>}
           {!watchLinks && <span className="curriculum-lock">Locked</span>}
         </span>
       </li>;

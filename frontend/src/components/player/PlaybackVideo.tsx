@@ -5,22 +5,22 @@ import type { ReactNode } from "react";
 
 import { usePlayback } from "../../hooks/use-playback";
 
-export function PlaybackVideo<T extends PlaybackSource>({ label, load, children }: {
+export function PlaybackVideo<T extends PlaybackSource>({ label, load, layout, onRetry }: {
   label: string;
   load: (signal: AbortSignal) => Promise<T>;
-  children?: (source: T) => ReactNode;
+  layout?: (player: ReactNode, source?: T) => ReactNode;
+  onRetry?: () => void;
 }) {
   const { source, error, refreshing, videoEvents } = usePlayback(load);
-  return <>
-    <div className={children && source ? "watch-layout" : undefined}>
-      <div>
-        {source && <video className="playback-video" key={source.url} src={source.url}
-          aria-label={label} controls playsInline preload="metadata" {...videoEvents} />}
-        {!source && !error && <p role="status">Loading video…</p>}
-        {refreshing && <p role="status">Refreshing the playback link…</p>}
-        {error && <p className="empty-state" role="alert">{error}</p>}
-      </div>
-      {source && children?.(source)}
-    </div>
-  </>;
+  const player = <div className="playback-surface">
+    {source && <video className="playback-video" key={source.url} src={source.url}
+      aria-label={label} controls playsInline preload="metadata" {...videoEvents} />}
+    {!source && !error && <p role="status">Loading video…</p>}
+    {refreshing && <p role="status">Refreshing the playback link…</p>}
+    {error && <div className="empty-state">
+      <p role="alert">{error}</p>
+      {onRetry && <button className="button button-secondary" type="button" onClick={onRetry}>Try again</button>}
+    </div>}
+  </div>;
+  return layout ? layout(player, source) : player;
 }

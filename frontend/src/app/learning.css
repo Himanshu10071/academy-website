@@ -1,0 +1,109 @@
+
+.student-site > .skip-link { display: none; }
+.student-site:has(.learning-page) > .skip-link { display: block; }
+.student-site:has(.learning-page) .site-header { background: var(--background); }
+.student-site:has(.learning-page) .header-inner {
+  inline-size: min(100% - var(--gutter) * 2, 76rem);
+  column-gap: .75rem;
+}
+.student-site:has(.learning-page) .brand-link { font: 400 clamp(1.15rem, 4.9vw, 1.85rem)/1 var(--display); }
+.student-site:has(.learning-page) :is(.button, .account-trigger) {
+  border-radius: 999px;
+  gap: .4rem;
+}
+.student-site:has(.learning-page) .button-secondary { border-color: var(--control-border); }
+.student-site:has(.learning-page) .button-primary:not(:disabled):hover { background: var(--accent-hover); }
+.student-site:has(.learning-page) .button-secondary:not(:disabled):hover { background: var(--tinted); }
+.student-site:has(.learning-page) :is(.profile-toast,.account-notice,.profile-dialog) {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 .7rem 2.3rem rgb(36 64 50 / 13%);
+}
+.student-site:has(.learning-page) .profile-dialog input { background: var(--background); border-color: var(--control-border); }
+.student-site:has(.learning-page) .profile-dialog .form-error,
+.student-site:has(.learning-page) .account-notice[role="alert"] { color: var(--danger); }
+#student-content:focus { outline: none; }
+.learning-page { padding-block: clamp(2rem, 6vw, 4.75rem); }
+.learning-page h1 {
+  margin: .5rem 0 1.1rem;
+  font: 400 clamp(2.8rem, 6.3vw, 5.5rem)/1 var(--display);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.learning-page h2 { margin: 0; font: 400 clamp(1.7rem, 3vw, 2.55rem)/1.08 var(--display); overflow-wrap: anywhere; }
+.learning-page p { color: var(--muted); overflow-wrap: anywhere; }
+.learning-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-block-size: 2.75rem;
+  color: var(--accent);
+  font-weight: 620;
+}
+.learning-link svg, .learning-page .button svg { flex: none; }
+.learning-link:hover { text-decoration: underline; text-underline-offset: .2em; }
+.library-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: .5rem 1.5rem;
+  margin-block-end: 1.5rem;
+}
+.library-heading h1 { margin-block-end: .4rem; }
+.library-heading p { margin: 0; }
+.learning-status {
+  width: min(100%, 41rem);
+  margin: 1rem 0 0;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--border);
+  border-radius: .8rem;
+  background: var(--surface);
+}
+.learning-status p:first-child { margin-block-start: 0; }
+.learning-status h2:first-child + .button { margin-block-start: 1rem; }
+.owned-list { border-block-start: 1px solid var(--border); }
+.owned-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .8rem 1.4rem;
+  padding-block: 1.2rem;
+  border-block-end: 1px solid var(--border);
+}
+.owned-item .catalog-image { flex: none; width: clamp(6rem, 15vw, 10rem); border-radius: .55rem; }
+.owned-summary { flex: 1 1 12rem; min-width: 0; }
+.owned-summary p { margin: .3rem 0 0; }
+.owned-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.owned-actions .refund-card-action { margin: 0; }
+.owned-actions .refund-card-action a { text-decoration: underline; text-underline-offset: .2em; }
+.lesson-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, .42fr);
+  align-items: start;
+  gap: clamp(1.5rem, 3vw, 2.75rem);
+}
+.lesson-layout .playback-video { max-height: 74svh; }
+.lesson-placeholder { max-inline-size: 46rem; }
+.learning-page .playback-surface > p,
+.lesson-placeholder .playback-surface { color: var(--muted); }
+.lesson-placeholder .playback-surface > p:only-child { margin: 0; }
+.learning-page .empty-state > p:first-child { margin-block-start: 0; }
+.watch-curriculum { min-width: 0; }
+.watch-curriculum > .learning-link { margin-block: .35rem .65rem; }
+.watch-curriculum .curriculum { border-block-start: 1px solid var(--border); }
+.watch-curriculum .curriculum li { align-items: center; background: transparent; padding-block: .6rem; }
+.watch-curriculum .curriculum [aria-current] { background: var(--tinted); border-inline-start: 0; font-weight: 650; }
+.watch-curriculum .curriculum-meta { max-inline-size: 42%; }
+.watch-curriculum .curriculum-current { color: var(--accent); font-size: .75rem; }
+.watch-curriculum .curriculum-title a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+@media (max-width: 52rem) {
+  .lesson-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 32rem) {
+  .owned-summary { flex-basis: 100%; }
+}
+@media (max-width: 22.5rem) {
+  .student-site:has(.learning-page) .header-inner .button { padding-inline: .55rem; font-size: .8rem; }
+  .student-site:has(.learning-page) .brand-logo { inline-size: 1.65rem; }
+}

@@ -252,6 +252,7 @@ Rules:
 - Confirmation polls every three seconds for up to 90 seconds. A paid response redirects to the course slug from the backend or to My Courses and shows the success toast at the destination.
 - Checkout uses the order ID and amount returned by the backend.
 - My Courses shows refund eligibility from the backend and stops offering a request after the deadline. Student refund history lives at `/account/refunds`.
+- My Courses links to the owned course and keeps eligible refund actions within each course row. The watch page uses the signed playback response to show the lecture title and request its curriculum. A manual retry requests playback through the same protected endpoint.
 - The admin Payments page opens on All payments. Its View filter switches to the refund queue, where admins can filter by status and approve, reject, or retry. `/admin/refunds` opens the same page with Refunds selected.
 - The admin Courses list shows Published and Unpublished badges using the course's saved publication state.
 - Refund revocation stops new playback links. Already-issued links retain the configured expiration.

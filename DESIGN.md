@@ -24,7 +24,7 @@ The public shell is styled in `frontend/src/app/public.css`. The `public-wrap` c
 ## Redesign phases
 
 1. Public catalog, course details, demo player, and not-found screens.
-2. Accounts and learning. The sign-in screen pairs an introduction to the academy with a Google sign-in panel on desktop and stacks on mobile.
+2. Accounts and learning. Sign-in pairs an academy introduction with Google sign-in and stacks on mobile. Account actions share a compact disclosure. My Courses leads with the course action, and the watch page places the lesson title above the player with the curriculum alongside it on wide screens.
 3. Checkout, payment confirmation, and student refunds.
 4. Admin catalog and video operations.
 5. Admin finance and whole-site review.

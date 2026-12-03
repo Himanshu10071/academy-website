@@ -1,5 +1,5 @@
 
-.public-site {
+.public-site, .student-site:has(.learning-page) {
   color-scheme: light;
   --background: #f8f5ee;
   --surface: #fffdf8;
