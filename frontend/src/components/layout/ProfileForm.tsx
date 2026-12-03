@@ -21,10 +21,17 @@ export function ProfileForm({ mode, profile, save, close }: Props) {
 
   useEffect(() => {
     const element = dialog.current;
+    const opener = document.activeElement;
     element?.showModal();
     return () => {
       request.current?.abort();
       element?.close();
+      requestAnimationFrame(() => {
+        if (element?.isConnected) return;
+        const target = opener instanceof HTMLElement && opener.isConnected
+          ? opener : document.querySelector<HTMLElement>(".account-trigger");
+        target?.focus();
+      });
     };
   }, []);
 
@@ -52,17 +59,24 @@ export function ProfileForm({ mode, profile, save, close }: Props) {
   }
 
   return (
-    <dialog className="profile-dialog" ref={dialog} onCancel={close} aria-labelledby="profile-title">
+    <dialog className="profile-dialog" ref={dialog} onCancel={(event) => {
+      event.preventDefault();
+      close();
+    }} aria-labelledby="profile-title">
       <form onSubmit={submit}>
         <h2 id="profile-title">{mode === "phone" ? "Add your phone number" : "Edit profile"}</h2>
-        {mode === "edit" && <label>Name<input name="name" autoComplete="name" defaultValue={profile.name} required maxLength={100} /></label>}
+        {mode === "phone" && <p className="profile-intro">Your mobile number is required at checkout.</p>}
+        {mode === "edit" && <>
+          <label>Name<input name="name" autoComplete="name" defaultValue={profile.name} required maxLength={100} /></label>
+          <label>Google account<input type="email" value={profile.email} readOnly /></label>
+        </>}
         <label>
           Phone number
           <input name="phone" type="tel" autoComplete="tel" defaultValue={storedPhone}
-            placeholder="+919876543210" required={mode === "phone" || Boolean(storedPhone)}
+            required={mode === "phone" || Boolean(storedPhone)}
             aria-describedby="phone-hint" />
+          <span id="phone-hint" className="profile-field-hint">Enter a 10-digit Indian mobile number. You can include +91 without spaces.</span>
         </label>
-        <p id="phone-hint">Enter 10 digits, with an optional +91 prefix and no spaces.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="actions">
           <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>

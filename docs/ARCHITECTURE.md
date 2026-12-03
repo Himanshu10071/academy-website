@@ -241,6 +241,7 @@ frontend/
 Rules:
 - **Public pages are server-rendered** (for search visibility). The player, checkout, and dashboards are client-side.
 - The public header opens `/login`, which uses the existing Google sign-in flow and homepage OAuth callback. Course and checkout sign-in actions still preserve the course return path.
+- Signed-in headers group profile, phone, and sign-out actions under Account. The profile dialog displays the Google email read-only and continues to update only the name and phone.
 - The public shell and catalog use the visual system in [DESIGN.md](../DESIGN.md). Public styles are scoped to the public shell while the student and admin screens migrate phase by phase. Public demo playback continues to request a signed URL when opened.
 - **The frontend never queries the database or Supabase tables.** It calls the Supabase library only to sign in and to get the session token. All data comes from the backend through `lib/api/`.
 - Every protected API call attaches the session token. Public catalog pages fetch metadata on the server. Redirects for protected routes are a convenience. **The backend is what actually protects data.**

@@ -51,8 +51,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   inline-size: clamp(1.8rem, 3.5vw, 3rem);
   block-size: auto;
 }
-.account-actions, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-.account-name { overflow-wrap: anywhere; font-weight: 650; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 
 .button {
   display: inline-flex;
@@ -119,9 +118,6 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .profile-dialog p { margin: 0 0 1rem; color: var(--muted); }
 .profile-dialog .form-error { color: #ffb4b8; }
 
-@media (max-width: 42rem) {
-  .account-actions { flex-basis: 100%; }
-}
 
 .catalog-grid {
   display: grid;

@@ -68,8 +68,6 @@
 .public-links a { font-size: .925rem; font-weight: 550; }
 .public-links a:hover, .public-text-link:hover { text-decoration: underline; text-underline-offset: .25em; }
 .public-text-link { color: var(--accent); font-weight: 600; }
-.public-site .account-actions { justify-content: flex-end; gap: .25rem; }
-.public-site .account-actions .button { padding-inline: .6rem; font-size: .85rem; }
 
 .public-site .button {
   border-radius: 999px;
@@ -277,7 +275,6 @@
   .public-header-content { grid-template-columns: 1fr auto; gap: .15rem .8rem; }
   .header-links { grid-row: 2; grid-column: 1 / -1; gap: 1.25rem; }
   .public-header-content > :last-child:not(:first-child) { grid-column: 2; grid-row: 1; }
-  .public-header-content > .account-actions:last-child { grid-column: 1 / -1; grid-row: 3; justify-self: start; justify-content: start; }
 }
 
 @media (max-width: 50rem) {

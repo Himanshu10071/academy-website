@@ -170,7 +170,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       {session && !profile && !error && <p className="account-notice" role="status">Checking your account…</p>}
       {toast && !mode && profile && (
         <aside className="profile-toast" aria-label="Complete your profile">
-          <p role="status"><strong>Complete your profile</strong><br />Add your phone number before checkout.</p>
+          <p role="status"><strong>Add a phone number before checkout</strong><br />You can add it here or when you’re ready to buy a course.</p>
           <div className="actions">
             <button className="button button-primary" type="button" onClick={() => edit("phone")}>Add phone number</button>
             <button className="button button-secondary" type="button" onClick={() => setToast(false)}>Dismiss</button>
