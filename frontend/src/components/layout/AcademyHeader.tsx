@@ -44,7 +44,9 @@ export function AcademyHeader({ publicNavigation = false }: { publicNavigation?:
             </>}
             <button className="button button-secondary" type="button" disabled={busy} onClick={logout}>Logout</button>
           </div>
-        ) : <GoogleSignIn />}
+        ) : publicNavigation
+          ? <Link className="button button-secondary" href="/login">Sign in</Link>
+          : <GoogleSignIn />}
       </div>
     </header>
   );

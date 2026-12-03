@@ -1,0 +1,53 @@
+
+.login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: stretch;
+  align-content: center;
+  min-block-size: 100svh;
+  padding-block: clamp(1.5rem, 6vw, 5rem);
+}
+.login-intro {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: clamp(1rem, 3.8vw, 3rem);
+  background: var(--tinted);
+  border-radius: var(--radius) 0 0 var(--radius);
+  padding: clamp(1.4rem, 4vw, 3.75rem);
+}
+.login-intro p { margin: .45rem 0 0; color: var(--muted); }
+.login-intro .login-intro-title {
+  color: var(--accent);
+  font: 400 clamp(2.6rem, 5.4vw, 5.25rem)/.98 var(--display);
+  letter-spacing: -.025em;
+}
+.login-intro > img {
+  display: block;
+  width: 100%;
+  block-size: auto;
+  aspect-ratio: 1.8;
+  object-fit: cover;
+  border-radius: calc(var(--radius) * .7);
+}
+.login-panel {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.15rem;
+  background: var(--surface);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: clamp(1.4rem, 5vw, 4.5rem);
+}
+.login-panel h1 {
+  margin: 0;
+  font: 400 clamp(3.2rem, 6vw, 5.7rem)/.98 var(--display);
+  letter-spacing: -.025em;
+}
+.login-panel p { margin: 0; max-inline-size: 32ch; color: var(--muted); }
+.login-panel .public-text-link { margin-block-start: .5rem; }
+@media (max-width: 46rem) {
+  .login-layout { grid-template-columns: 1fr; align-content: start; }
+  .login-intro { border-radius: var(--radius) var(--radius) 0 0; grid-template-rows: auto; }
+  .login-intro > img { display: none; }
+  .login-panel { border-radius: 0 0 var(--radius) var(--radius); }
+}
