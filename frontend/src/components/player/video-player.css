@@ -1,0 +1,139 @@
+
+.academy-player {
+  --player-ink: #fbfaf5;
+  --player-panel: #12241e;
+  --player-focus: #ceecce;
+  --player-muted: #c2cdc5;
+  position: relative;
+  container: video-player / inline-size;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: .75rem;
+  background: #0b1512;
+  color: var(--player-ink);
+  color-scheme: dark;
+}
+.academy-player .playback-video { object-fit: contain; border-radius: 0; }
+.player-stage { position: relative; }
+.player-stage-button {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.player-center-icon {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(3.15rem, 8cqi, 4.65rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 55%);
+  background: rgb(18 36 30 / 88%);
+  box-shadow: 0 .45rem 1.25rem rgb(0 0 0 / 22%);
+  transition: opacity 180ms cubic-bezier(.22, 1, .36, 1), scale 280ms cubic-bezier(.22, 1, .36, 1);
+}
+.player-center-icon svg { inline-size: 44%; block-size: 44%; }
+.academy-player[data-paused="false"] .player-center-icon { opacity: 0; scale: .86; }
+.player-stage-button:hover .player-center-icon { scale: 1.07; }
+.player-stage-button:active .player-center-icon { scale: .94; }
+.player-controls {
+  position: absolute;
+  inset: auto 0 0;
+  padding: .45rem .8rem .6rem;
+  background: linear-gradient(to top, #0b1512 15%, rgb(11 21 18 / 86%) 73%, rgb(11 21 18 / 55%));
+}
+.player-timeline { position: relative; display: grid; align-items: center; min-height: 1.75rem; }
+.player-track {
+  position: absolute;
+  inset-inline: .42rem;
+  block-size: .25rem;
+  overflow: hidden;
+  border-radius: 99rem;
+  background: #758078;
+}
+.player-track > span { position: absolute; inset-block: 0; border-radius: inherit; }
+.player-buffered { background: #b2bcb3; }
+.player-elapsed { inset-inline-start: 0; background: var(--player-focus); }
+.player-seek {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: 1.75rem;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.player-seek:disabled { cursor: default; }
+.player-seek::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: .85rem;
+  block-size: .85rem;
+  border-radius: 50%;
+  background: var(--player-focus);
+  border: 1px solid #315342;
+}
+.player-seek::-moz-range-thumb {
+  inline-size: .75rem;
+  block-size: .75rem;
+  border-radius: 50%;
+  background: var(--player-focus);
+  border: 1px solid #315342;
+}
+.player-toolbar, .player-start, .player-settings, .player-sound { display: flex; align-items: center; }
+.player-toolbar { justify-content: space-between; gap: .2rem .65rem; }
+.player-settings { gap: .2rem; }
+.player-time { font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.player-time span { color: var(--player-muted); }
+.player-icon-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 170ms cubic-bezier(.22, 1, .36, 1), scale 210ms cubic-bezier(.22, 1, .36, 1);
+}
+.player-icon-button:hover, .player-speed:hover { background-color: #30443a; }
+.player-icon-button:active { scale: .92; }
+.player-play-icon { display: grid; place-items: center; animation: player-toggle 180ms cubic-bezier(.22, 1, .36, 1); }
+@keyframes player-toggle { from { opacity: .5; scale: .8; } to { opacity: 1; scale: 1; } }
+.player-volume {
+  inline-size: clamp(2.3rem, 9cqi, 5.25rem);
+  min-block-size: 1.75rem;
+  margin: 0 .35rem 0 0;
+  accent-color: var(--player-focus);
+  cursor: pointer;
+}
+.player-volume:disabled { cursor: default; opacity: .55; }
+.player-speed {
+  min-inline-size: 3.15rem;
+  min-block-size: 2.75rem;
+  padding: .15rem .35rem;
+  border: 0;
+  border-radius: .45rem;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.player-speed option { background: var(--player-panel); color: var(--player-ink); }
+.academy-player :is(button,input,select):focus-visible { outline: 2px solid var(--player-focus); outline-offset: -2px; }
+@container video-player (max-width: 32rem) {
+  .player-controls { position: relative; background: var(--player-panel); padding: .15rem .42rem .35rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .academy-player *, .academy-player *::before, .academy-player *::after { animation: none; transition: none; }
+}
