@@ -4,6 +4,7 @@ import { ROLE } from "@academy/shared";
 import Link from "next/link";
 
 import { useAccount } from "./AccountProvider";
+import { PublicBrand } from "./PublicBrand";
 
 export function GoogleSignIn({ primary = false }: { primary?: boolean }) {
   const { signedIn, ready, busy, signIn } = useAccount();
@@ -17,13 +18,19 @@ export function GoogleSignIn({ primary = false }: { primary?: boolean }) {
   );
 }
 
-export function AcademyHeader() {
+export function AcademyHeader({ publicNavigation = false }: { publicNavigation?: boolean }) {
   const { profile, signedIn, busy, logout, edit } = useAccount();
 
   return (
-    <header className="site-header">
-      <div className="container header-inner">
-        <Link className="wordmark" href="/">Prince Academy</Link>
+    <header className={publicNavigation ? "public-header" : "site-header"}>
+      <div className={publicNavigation ? "public-wrap public-header-content" : "container header-inner"}>
+        {publicNavigation ? <>
+          <PublicBrand />
+          <nav className="public-links header-links" aria-label="Explore Prince Academy">
+            <Link href="/#courses">Courses</Link>
+            <Link href="/#demos">Free demos</Link>
+          </nav>
+        </> : <Link className="wordmark" href="/">Prince Academy</Link>}
         {signedIn ? (
           <div className="account-actions">
             {profile && <>

@@ -19,11 +19,17 @@ export function CoursePurchase({ course }: { course: Pick<PublicCourse, "id" | "
   }
   if (ownership?.failed) return <p role="alert">Could not check course access. Reload the page to try again.</p>;
   if (ownership?.courses?.some(({ id }) => id === course.id)) {
-    return <Link className="button button-primary" href="#curriculum-heading">Go to course</Link>;
+    return <>
+      <p className="purchase-owned">In your library</p>
+      <Link className="button button-primary" href="#curriculum-heading">View lessons</Link>
+    </>;
   }
   if (profile?.role !== ROLE.STUDENT) return null;
   if (!profile.phone?.trim()) {
-    return <button className="button button-primary" type="button" onClick={() => edit("phone")}>Add phone number</button>;
+    return <>
+      <button className="button button-primary" type="button" onClick={() => edit("phone")}>Add phone number</button>
+      <p className="purchase-hint">A phone number is required before checkout.</p>
+    </>;
   }
   return <Link className="button button-primary" href={`/checkout/${course.slug}`}>Buy for {formatPrice(course.pricePaise)}</Link>;
 }

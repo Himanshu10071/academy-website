@@ -46,7 +46,7 @@ it("lets a paid student jump to the curriculum even without a phone", () => {
     paymentId: null, refundEligibleUntil: null, hasOpenRefund: false,
   }] });
   render(<CoursePurchase course={course} />);
-  expect(screen.getByRole("link", { name: "Go to course" }).getAttribute("href")).toBe("#curriculum-heading");
+  expect(screen.getByRole("link", { name: "View lessons" }).getAttribute("href")).toBe("#curriculum-heading");
   expect(screen.queryByRole("button", { name: "Add phone number" })).toBeNull();
   expect(screen.queryByRole("link", { name: /buy/i })).toBeNull();
 });

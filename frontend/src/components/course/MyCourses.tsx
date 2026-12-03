@@ -6,7 +6,7 @@ import { useOwnedCourses } from "../../hooks/use-owned-courses";
 import { GoogleSignIn } from "../layout/AcademyHeader";
 import { useAccount } from "../layout/AccountProvider";
 import { CourseRefund } from "../payment/CourseRefund";
-import { CatalogImage } from "./CatalogCards";
+import { CatalogImage } from "./CatalogImage";
 
 export function MyCourses() {
   const { token, ready, accountError } = useAccount();
@@ -28,7 +28,7 @@ export function MyCourses() {
         {result?.courses && result.courses.length > 0 && <div className="catalog-grid">
           {result.courses.map((course) => <article className="owned-course" key={`${course.id}:${course.paymentId ?? ""}`}>
             <Link className="catalog-card" href={`/courses/${course.slug}`}>
-              <CatalogImage url={course.thumbnailUrl} />
+              <CatalogImage url={course.thumbnailUrl} placeholder />
               <div className="catalog-card-body">
                 <h2>{course.name}</h2><p>{course.teacherName}</p>
                 <span className="catalog-card-meta">{course.lectureCount} lectures</span>

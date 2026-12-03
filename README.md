@@ -22,6 +22,8 @@ Run these commands in separate terminals from the repository root.
 
 Run `npm run typecheck` to check the TypeScript workspaces and `npm run build` to compile the frontend and backend.
 
+Run `npm run lint --workspace=@academy/frontend` for the frontend lint check. See [DESIGN.md](DESIGN.md) for the public site's visual system.
+
 Run `npm test --workspace=backend` for authentication and transaction tests.
 
 ## Configure catalog uploads

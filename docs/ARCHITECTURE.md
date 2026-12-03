@@ -240,6 +240,7 @@ frontend/
 
 Rules:
 - **Public pages are server-rendered** (for search visibility). The player, checkout, and dashboards are client-side.
+- The public shell and catalog use the visual system in [DESIGN.md](../DESIGN.md). Public styles are scoped to the public shell while the student and admin screens migrate phase by phase. Public demo playback continues to request a signed URL when opened.
 - **The frontend never queries the database or Supabase tables.** It calls the Supabase library only to sign in and to get the session token. All data comes from the backend through `lib/api/`.
 - Every protected API call attaches the session token. Public catalog pages fetch metadata on the server. Redirects for protected routes are a convenience. **The backend is what actually protects data.**
 - The frontend shows what the backend allows and never decides access. A hidden button is not security.
@@ -436,6 +437,5 @@ Split work at boundaries reviewers can evaluate independently. For example, comm
 - Whether demo videos use signed URLs or a public CloudFront path.
 - Maximum lecture file size and when to introduce resumable multipart uploads.
 - Hosting providers and whether the backend ships as a container.
-- UI styling approach and design system.
 - Whether to add a small query helper on top of `pg`.
 - Whether the backend should use a dedicated least-privilege database role instead of the default `postgres` role.

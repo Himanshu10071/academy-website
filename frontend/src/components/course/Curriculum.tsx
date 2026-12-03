@@ -16,12 +16,15 @@ export function Curriculum({ lectures, watchLinks, activeId }: {
       const label = `${lecture.lectureNumber}. ${lecture.name}`;
       const active = activeId === lecture.id;
       return <li key={lecture.id} value={lecture.lectureNumber} aria-current={active ? "step" : undefined}>
-        <span>
+        <span className="curriculum-title">
           {watchLinks && !active
             ? <Link href={`/watch/${lecture.id}`}>{label}</Link>
-            : <>{!watchLinks && <span className="curriculum-lock" role="img" aria-label="Locked">🔒</span>}{label}</>}
+            : label}
         </span>
-        <span>{formatDuration(lecture.duration)}</span>
+        <span className="curriculum-meta">
+          {lecture.duration !== null && <span className="media-duration">{formatDuration(lecture.duration)}</span>}
+          {!watchLinks && <span className="curriculum-lock">Locked</span>}
+        </span>
       </li>;
     })}
   </ol>;

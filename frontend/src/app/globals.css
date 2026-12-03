@@ -25,7 +25,7 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 }
 
 .container { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
-.site-header, .site-footer { background: #131622; }
+.site-header { background: #131622; }
 .site-header { border-bottom: 1px solid var(--border); }
 .header-inner {
   display: flex;
@@ -62,21 +62,6 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .button-danger { background: #a92e43; color: #fff; }
 .button-danger:hover:not(:disabled) { background: #922639; }
 
-.hero {
-  background: radial-gradient(ellipse at 78% 18%, #303b66 0%, transparent 58%), linear-gradient(135deg, #1a2037, #10121b 78%);
-  border-bottom: 1px solid var(--border);
-}
-.hero-inner { padding-block: clamp(4rem, 10vw, 8rem); }
-.hero h1 {
-  margin: 0;
-  max-width: 12ch;
-  font-size: clamp(2.55rem, 8vw, 6.2rem);
-  letter-spacing: -.065em;
-  line-height: 1.03;
-}
-.hero h1 span { color: var(--accent); }
-.hero p { max-width: 37rem; margin-block: 1.5rem 1.75rem; color: var(--muted); font-size: clamp(1rem, 2vw, 1.19rem); }
-
 .sections { display: grid; gap: clamp(2rem, 6vw, 4rem); padding-block: clamp(2.5rem, 7vw, 5rem); }
 .sections section { scroll-margin-top: 1.5rem; }
 .sections h2 { margin: 0 0 .8rem; font-size: clamp(1.35rem, 4vw, 2rem); letter-spacing: -.025em; }
@@ -88,22 +73,6 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   background: var(--surface);
   color: var(--muted);
 }
-.benefits ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.benefits li {
-  padding: 1.2rem;
-  border: 1px solid var(--border);
-  border-radius: .75rem;
-  background: linear-gradient(160deg, #20263c, var(--surface));
-  font-weight: 650;
-}
-
-.site-footer { border-top: 1px solid var(--border); }
-.footer-inner { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; padding-block: 2rem; }
-.footer-inner nav { display: flex; gap: 1rem; }
-.footer-inner a:hover { text-decoration: underline; }
-.footer-inner p, .footer-inner small { color: var(--muted); }
-.footer-inner p { margin: .15rem 0 0; }
-
 .profile-toast, .account-notice, .profile-dialog {
   border: 1px solid #536183;
   border-radius: .9rem;
@@ -137,7 +106,6 @@ a:focus-visible, button:focus-visible, input:focus-visible {
 .profile-dialog .form-error { color: #ffb4b8; }
 
 @media (max-width: 42rem) {
-  .benefits ul { grid-template-columns: 1fr; }
   .account-actions { flex-basis: 100%; }
 }
 
@@ -162,16 +130,6 @@ a.catalog-card:hover { border-color: #7786b0; }
 .catalog-card-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; padding-top: .35rem; }
 .catalog-card-meta strong { color: var(--accent); }
 .catalog-back { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
-.course-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 2rem;
-  align-items: center;
-  overflow-wrap: anywhere;
-}
-.course-heading h1 { margin: .65rem 0; font-size: clamp(2rem, 6vw, 4rem); line-height: 1.1; letter-spacing: -.04em; }
-.course-heading p, .teacher-panel p { color: var(--muted); white-space: pre-wrap; }
-.course-heading strong { color: var(--accent); }
 .course-purchase { margin-top: 1rem; }
 .owned-course { display: grid; align-content: start; gap: .6rem; min-width: 0; }
 .refund-card-action { margin: 0 .25rem; }
@@ -199,10 +157,6 @@ a.catalog-card:hover { border-color: #7786b0; }
   color: var(--text);
   box-shadow: 0 .4rem 1.8rem #080a1280;
 }
-.course-heading .catalog-image { border-radius: .75rem; }
-.teacher-panel { display: flex; align-items: flex-start; gap: 1rem; }
-.teacher-panel .catalog-image { flex: none; width: 4rem; aspect-ratio: 1; border-radius: .65rem; }
-.teacher-panel h3, .teacher-panel p { margin: 0; }
 .curriculum, .admin-list { list-style: none; padding: 0; margin: 0; }
 .curriculum li {
   display: flex;
@@ -220,9 +174,6 @@ a.catalog-card:hover { border-color: #7786b0; }
 .watch-page h1 { margin: .5rem 0 1rem; }
 .watch-curriculum .curriculum { margin-top: .75rem; }
 .playback-video { display: block; width: 100%; max-height: 72vh; aspect-ratio: 16 / 9; border-radius: .75rem; background: #080a12; }
-.demo-dialog { width: min(calc(100% - 2rem), 55rem); }
-.demo-dialog .admin-heading { margin-bottom: .8rem; }
-.demo-dialog h2 { margin: 0; }
 .catalog-card-body .button { justify-self: start; }
 
 @media (max-width: 48rem) {
@@ -289,6 +240,5 @@ a.catalog-card:hover { border-color: #7786b0; }
 .payment-pagination { margin-top: 1rem; }
 
 @media (max-width: 48rem) {
-  .admin-grid, .course-heading { grid-template-columns: 1fr; }
-  .course-heading { gap: 1.25rem; }
+  .admin-grid { grid-template-columns: 1fr; }
 }

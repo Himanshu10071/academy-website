@@ -1,0 +1,321 @@
+
+.public-site {
+  color-scheme: light;
+  --background: #f8f5ee;
+  --surface: #fffdf8;
+  --tinted: #e7ede5;
+  --border: #ccd3c8;
+  --control-border: #7c8d7e;
+  --text: #222824;
+  --muted: #585e54;
+  --accent: #265549;
+  --accent-hover: #193d34;
+  --ink: #fdfbf5;
+  --focus: #087261;
+  --danger: #9b3432;
+  --display: "Instrument Serif", Georgia, serif;
+  --sans: "Geist Variable", system-ui, sans-serif;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --radius: .85rem;
+  --gutter: clamp(1.25rem, 4.4vw, 4.5rem);
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--sans);
+  caret-color: var(--accent);
+}
+
+.public-site ::selection { background: #c9dfd3; color: var(--text); }
+.public-site :focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.public-site main { flex: 1; min-inline-size: 0; }
+.public-site main[tabindex]:focus { outline: none; }
+
+.public-wrap {
+  inline-size: min(100% - var(--gutter) * 2, 76rem);
+  margin-inline: auto;
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 3;
+  inset: .8rem auto auto var(--gutter);
+  clip-path: inset(50%);
+  translate: 0 -160%;
+  border-radius: .35rem;
+  padding: .6rem 1rem;
+  color: var(--ink);
+  background: var(--accent);
+}
+.skip-link:focus { clip-path: none; translate: 0; }
+
+.public-header { border-block-end: 1px solid var(--border); }
+.public-header-content {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-block-size: 4.8rem;
+  gap: 1rem 2rem;
+  padding-block: .65rem;
+}
+.public-header-content > :last-child:not(:first-child) { justify-self: end; }
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  justify-self: start;
+  min-block-size: 2.75rem;
+  font: 400 1.85rem/1 var(--display);
+  white-space: nowrap;
+}
+.brand-link svg { flex: none; color: var(--accent); }
+.public-links { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(1rem, 3vw, 2rem); }
+.public-links a, .public-text-link { display: inline-flex; align-items: center; min-block-size: 2.75rem; gap: .375rem; }
+.public-links a { font-size: .925rem; font-weight: 550; }
+.public-links a:hover, .public-text-link:hover { text-decoration: underline; text-underline-offset: .25em; }
+.public-text-link { color: var(--accent); font-weight: 600; }
+.public-site .account-actions { justify-content: flex-end; gap: .25rem; }
+.public-site .account-actions .button { padding-inline: .6rem; font-size: .85rem; }
+
+.public-site .button {
+  border-radius: 999px;
+  padding-inline: 1.125rem;
+  gap: .5rem;
+  min-block-size: 2.85rem;
+  font-weight: 620;
+  transition: translate 220ms var(--ease), scale 220ms var(--ease), background-color 220ms var(--ease);
+}
+.public-site .button-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.public-site .button-secondary { border-color: var(--control-border); }
+.public-site :is(.button-secondary, .button-quiet):hover:not(:disabled) { background: var(--tinted); }
+.public-site .button:active:not(:disabled) { scale: .98; }
+.public-site .button svg, .arrow { flex: none; }
+.arrow-left { rotate: 180deg; }
+.arrow-down { rotate: 90deg; }
+
+.public-hero {
+  display: grid;
+  grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(3rem, 8vw, 6rem);
+  min-block-size: min(47.5rem, calc(100svh - 4.8rem));
+}
+.public-site :is(.public-hero, .course-detail, .recovery-page) h1 {
+  max-inline-size: 15ch;
+  margin: 0;
+  font: 400 clamp(3.25rem, 6.7vw, 6rem)/.97 var(--display);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.public-hero h1 em { color: var(--accent); font-style: normal; }
+.public-site .public-hero h1 { font-size: clamp(3.25rem, 6.7vw, 5.6rem); }
+.hero-copy > p {
+  max-inline-size: 39ch;
+  color: var(--muted);
+  margin: 1.6rem 0 1.8rem;
+  font-size: clamp(1rem, 1.45vw, 1.15rem);
+}
+.hero-actions { column-gap: 1.2rem; }
+.hero-feature {
+  background: var(--tinted);
+  padding: .45rem;
+  border-radius: calc(var(--radius) + .45rem);
+  min-inline-size: 0;
+  animation: hero-arrival 560ms var(--ease) both;
+}
+@keyframes hero-arrival {
+  from { translate: 0 .6rem; opacity: .76; }
+  to { translate: 0; opacity: 1; }
+}
+.hero-image {
+  position: relative;
+  background: #263d34;
+  overflow: hidden;
+  aspect-ratio: 1.44;
+  border-radius: var(--radius);
+}
+.hero-image img { object-fit: cover; object-position: center 56%; }
+.feature-demo { display: flex; align-items: center; gap: .85rem; padding: .85rem .7rem .4rem; }
+.feature-demo .featured-play { flex: none; min-inline-size: 2.85rem; padding: 0; }
+.feature-demo p { margin: 0; color: var(--muted); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.feature-demo h2 { margin: .16rem 0 0; font-size: 1rem; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+
+.catalog-section { padding-block: clamp(3.5rem, 7vw, 6.25rem); }
+#courses { border-block-start: 1px solid var(--border); }
+.catalog-intro { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: .55rem 2rem; margin-block-end: 1.6rem; }
+.public-site :is(.catalog-intro, .course-syllabus, .dialog-heading) > h2,
+.course-syllabus section > h2 {
+  margin: 0;
+  font: 400 clamp(2.55rem, 5vw, 4.45rem)/1 var(--display);
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.catalog-intro p { margin: 0; color: var(--muted); }
+.course-directory { border-block-start: 1px solid var(--border); }
+.course-list-item { border-block-end: 1px solid var(--border); }
+.course-list-link {
+  display: flex;
+  align-items: center;
+  gap: clamp(.75rem, 2.7vw, 2rem);
+  min-block-size: 6.6rem;
+  padding: 1rem .4rem;
+  transition: background-color 220ms var(--ease);
+}
+.course-list-link .catalog-image {
+  flex: 0 0 auto;
+  inline-size: clamp(5rem, 16vw, 10rem);
+  border-radius: .45rem;
+}
+.course-list-copy { flex: 1; min-inline-size: 0; }
+.course-list-copy h3, .demo-card h3 {
+  margin: 0;
+  font: 400 clamp(1.7rem, 3vw, 2.6rem)/1.08 var(--display);
+  overflow-wrap: anywhere;
+}
+.course-list-copy p, .demo-card p { margin: .35rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.course-list-price, .purchase-price, .media-duration { font-variant-numeric: tabular-nums; }
+.course-list-price { color: var(--accent); white-space: nowrap; }
+.course-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  inline-size: 2.4rem;
+  aspect-ratio: 1;
+  color: var(--accent);
+  transition: translate 220ms var(--ease);
+}
+.demo-band { background: var(--tinted); }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+.demo-grid:has(> :only-child) { grid-template-columns: minmax(0, 44rem); }
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+.demo-card-body { display: flex; flex: 1; flex-direction: column; padding: clamp(1rem, 3vw, 1.75rem); }
+.demo-card h3 { font-size: clamp(1.65rem, 2.8vw, 2.3rem); }
+.demo-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding-block-start: 1rem; margin-block-start: auto; }
+.media-duration { color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.public-notice { background: var(--surface); border: 1px solid var(--border); color: var(--muted); border-radius: var(--radius); margin: 0; padding: 1.1rem 1.3rem; }
+
+.course-detail, .recovery-page { padding-block: clamp(2.4rem, 6vw, 5.25rem); }
+.course-overview, .course-syllabus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 23rem);
+  align-items: start;
+  gap: clamp(1.8rem, 5vw, 5rem);
+}
+.course-overview { margin-block: 1rem clamp(2.5rem, 6vw, 5rem); }
+.public-site .course-detail h1 { max-inline-size: 20ch; font-size: clamp(3.1rem, 6vw, 5.75rem); }
+.course-description { white-space: pre-wrap; color: var(--muted); max-inline-size: 63ch; overflow-wrap: anywhere; }
+.course-access { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.course-access .catalog-image { border-block-end: 1px solid var(--border); }
+.course-access-body { padding: clamp(1rem, 3vw, 1.6rem); }
+.purchase-price { color: var(--accent); font-size: 1.9rem; font-weight: 650; line-height: 1.2; }
+.course-access-body p { margin: .35rem 0 0; color: var(--muted); }
+.course-access-body:has(.purchase-owned) .offer-summary { display: none; }
+.course-access-body .purchase-owned { color: var(--accent); font-weight: 620; margin-block-end: .7rem; }
+.public-site .course-purchase { margin-block-start: .95rem; }
+.public-site .purchase-hint { margin-block-start: .7rem; font-size: .875rem; }
+.course-syllabus { padding-block-start: clamp(1.7rem, 4vw, 3rem); border-block-start: 1px solid var(--border); }
+.course-syllabus section > h2 { font-size: clamp(2.35rem, 4vw, 3.55rem); }
+.course-syllabus p { color: var(--muted); margin: .6rem 0 1.15rem; }
+.course-syllabus .curriculum { border-block-start: 1px solid var(--border); }
+.course-syllabus .curriculum li { background: transparent; align-items: center; padding-inline: 0; }
+.curriculum-title { min-inline-size: 0; overflow-wrap: anywhere; }
+.curriculum-meta { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem; }
+.course-syllabus .curriculum-meta { max-inline-size: 40%; }
+.course-syllabus .curriculum-lock { margin: 0; font-weight: 570; border-radius: 999px; background: var(--tinted); padding: .15rem .6rem; }
+.course-syllabus .curriculum a { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.course-teacher .catalog-image { margin-block: 1rem; inline-size: 5rem; aspect-ratio: 1; border-radius: 50%; }
+.course-teacher h3 { margin: .65rem 0 0; overflow-wrap: anywhere; }
+.course-teacher p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.recovery-page p { max-inline-size: 44ch; margin: 1rem 0 1.7rem; color: var(--muted); }
+.public-site .recovery-page h1 { max-inline-size: 18ch; }
+.recovery-page { display: flex; flex-direction: column; justify-content: center; }
+
+.academy-dialog {
+  width: min(calc(100% - 2rem), 35rem);
+  max-block-size: calc(100dvh - 2rem);
+  padding: clamp(.85rem, 3vw, 1.65rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.academy-dialog::backdrop { background: rgb(14 30 25 / 70%); }
+.academy-dialog.demo-dialog { width: min(calc(100% - 2rem), 58rem); }
+.dialog-heading { display: flex; align-items: start; justify-content: space-between; gap: .8rem; margin-block-end: 1rem; }
+.public-site .dialog-heading > h2 { font-size: clamp(1.7rem, 3.4vw, 2.7rem); overflow-wrap: anywhere; }
+.dialog-heading .button { flex: none; }
+.demo-player { border-radius: .6rem; background: #18241f; color: #f8f5ee; overflow: hidden; }
+.demo-player .playback-video { border-radius: 0; background: #18241f; }
+.demo-player :is([role="status"], [role="alert"]) { margin: 0; padding: .85rem; }
+.public-site :is(.profile-dialog,.account-notice,.profile-toast) {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: 0 .7rem 2.3rem rgb(36 64 50 / 13%);
+}
+.public-site .profile-dialog input { background: var(--background); border-color: var(--control-border); min-block-size: 2.75rem; color: var(--text); }
+.public-site .profile-dialog .form-error { color: var(--danger); }
+.public-site .account-notice[role="alert"] { color: var(--danger); }
+
+.public-footer { color: #f8f5ee; background: #193d34; }
+.public-footer :focus-visible { outline-color: #bddfc9; }
+.public-footer .brand-link svg { color: #e7ede5; --mark-paper: #193d34; }
+.footer-content { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.5rem; }
+.footer-content small { color: #d1dfd4; }
+
+@media (hover: hover) {
+  .public-site .button:hover:not(:disabled) { translate: 0 -1px; }
+  .course-list-link:hover { background: var(--tinted); }
+  .course-list-link:hover .course-arrow { translate: .2rem 0; }
+}
+
+@media (max-width: 55rem) {
+  .public-hero { min-block-size: min(38rem, calc(100svh - 7rem)); }
+  .public-header-content { grid-template-columns: 1fr auto; gap: .15rem .8rem; }
+  .header-links { grid-row: 2; grid-column: 1 / -1; gap: 1.25rem; }
+  .public-header-content > :last-child:not(:first-child) { grid-column: 2; grid-row: 1; }
+  .public-header-content > .account-actions:last-child { grid-column: 1 / -1; grid-row: 3; justify-self: start; justify-content: start; }
+}
+
+@media (max-width: 50rem) {
+  .public-hero { grid-template-columns: 1fr; min-block-size: auto; gap: 1.9rem; }
+  .public-site .public-hero h1 { font-size: clamp(3.1rem, 9.6vw, 5rem); }
+  .course-overview, .course-syllabus { grid-template-columns: minmax(0, 1fr); }
+  .course-teacher { border-block-start: 1px solid var(--border); padding-block-start: 1.25rem; }
+  .course-access { max-inline-size: 31rem; }
+}
+
+@media (max-width: 32rem) {
+  .brand-link { font-size: clamp(1.27rem, 5.1vw, 1.7rem); gap: .37rem; }
+  .brand-link svg { width: 1.7rem; height: 1.7rem; }
+  .public-header .button { font-size: .8rem; padding-inline: .65rem; white-space: nowrap; }
+  .hero-actions { row-gap: .25rem; }
+  .hero-copy > p { margin-block: 1.15rem 1.35rem; }
+  .course-list-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; row-gap: .55rem; padding-inline: 0; }
+  .course-list-link .catalog-image { grid-column: 2; grid-row: 1; inline-size: clamp(4.25rem, 24vw, 6.25rem); }
+  .course-list-copy { grid-column: 1 / -1; }
+  .course-list-link:has(.catalog-image) .course-list-copy { grid-column: 1; grid-row: 1; }
+  .course-arrow { justify-self: end; }
+}
+
+@media (max-width: 22.5rem) {
+  .brand-link { font-size: 1.17rem; }
+  .brand-link svg { width: 1.55rem; height: 1.55rem; }
+  .public-header-content { column-gap: .45rem; }
+  .public-header .button { padding-inline: .52rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site *, .public-site *::before, .public-site *::after { animation: none !important; transition: none !important; }
+}

@@ -1,21 +1,17 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { AcademyHeader } from "../../components/layout/AcademyHeader";
 import { AccountProvider } from "../../components/layout/AccountProvider";
+import { PublicFooter } from "../../components/layout/PublicFooter";
+import "../public.css";
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
-  return (
+  return <div className="public-site">
     <AccountProvider>
-      <AcademyHeader />
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <AcademyHeader publicNavigation />
       {children}
-      <footer className="site-footer">
-        <div className="container footer-inner">
-          <div><strong>Prince Academy</strong><p>Focused learning at your own pace.</p></div>
-          <nav aria-label="Footer"><Link href="/#courses">Courses</Link><Link href="/#demos">Demos</Link></nav>
-          <small>© 2026 Prince Academy</small>
-        </div>
-      </footer>
+      <PublicFooter />
     </AccountProvider>
-  );
+  </div>;
 }

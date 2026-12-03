@@ -6,12 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "lint": "eslint src --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
     "pretest": "npm run build --workspace=@academy/shared",
     "test": "vitest run --environment jsdom"
   },
   "dependencies": {
     "@academy/shared": "^0.1.0",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
     "@supabase/supabase-js": "^2.119.2",
     "next": "^16.0.0",
     "react": "^19.2.0",
@@ -23,6 +26,8 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
     "jsdom": "^26.1.0",
     "typescript": "^5.9.0",
     "vitest": "^3.2.7"

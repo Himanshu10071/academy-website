@@ -1,30 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { getDemoPlayback } from "../../lib/api/playback";
+import { Dialog } from "../ui/Dialog";
 import { PlaybackVideo } from "./PlaybackVideo";
 
-export function PlayDemo({ id, name }: { id: string; name: string }) {
+export function PlayDemo({ id, name, featured = false }: { id: string; name: string; featured?: boolean }) {
   const [open, setOpen] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, [open]);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   return <>
-    <button className="button button-secondary" type="button" onClick={() => setOpen(true)} aria-label={`Play demo: ${name}`}>Play demo</button>
-    {open && <dialog className="profile-dialog demo-dialog" ref={dialog}
-      aria-label={name} onCancel={() => setOpen(false)}>
-      <div className="admin-heading">
-        <h2>{name}</h2>
-        <button className="button button-quiet" type="button" onClick={() => setOpen(false)}>Close</button>
-      </div>
-      <PlaybackVideo label={`${name} video`} load={(signal) => getDemoPlayback(id, signal)} />
-    </dialog>}
+    <button className={`button ${featured ? "button-primary featured-play" : "button-secondary"}`}
+      type="button" ref={trigger} onClick={() => setOpen(true)} aria-label={`Play demo: ${name}`}>
+      <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none">
+        <path d="M7 4.8v10.4L15 10 7 4.8Z" fill="currentColor" />
+      </svg>
+      {!featured && "Play demo"}
+    </button>
+    {open && <Dialog className="demo-dialog" title={name} onClose={() => {
+      setOpen(false);
+      trigger.current?.focus();
+    }}>
+      <div className="demo-player"><PlaybackVideo label={`${name} video`} load={(signal) => getDemoPlayback(id, signal)} /></div>
+    </Dialog>}
   </>;
 }

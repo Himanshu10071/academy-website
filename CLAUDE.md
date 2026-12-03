@@ -190,8 +190,9 @@ Status: initial schema, authentication and profile completion, admin catalog and
 
 ## 13. Open decisions
 
+The approved visual system and phased redesign are documented in [DESIGN.md](DESIGN.md).
+
 - Final hosting providers.
-- Keep the UI simple and polished. Use clear visual hierarchy, consistent spacing, and responsive layouts while prioritizing working features.
 - Whether demo lecture videos use signed URLs or a public CloudFront path.
 - Whether partial refunds are ever needed.
 - Whether to add email and password login later.
