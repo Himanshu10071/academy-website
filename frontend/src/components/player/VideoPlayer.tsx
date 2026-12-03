@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useRef, useState, type VideoHTMLAttributes } from "react";
+import { useCallback, useEffect, useRef, useState, type VideoHTMLAttributes } from "react";
 
 import { PlayerIcon } from "./PlayerIcon";
+import { useVideoPresentation } from "./use-video-presentation";
 import "./video-player.css";
 
 type MediaEvents = Pick<VideoHTMLAttributes<HTMLVideoElement>,
@@ -21,6 +22,9 @@ function mediaTime(seconds: number) {
 
 export function VideoPlayer({ src, label, events }: { src: string; label: string; events: MediaEvents }) {
   const video = useRef<HTMLVideoElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const hideTimer = useRef<number>(undefined);
+  const overControls = useRef(false);
   const preferences = useRef({ volume: 1, muted: false, speed: 1 });
   const [paused, setPaused] = useState(true);
   const [duration, setDuration] = useState(0);
@@ -30,6 +34,19 @@ export function VideoPlayer({ src, label, events }: { src: string; label: string
   const [speed, setSpeed] = useState(1);
   const [volumeLocked, setVolumeLocked] = useState(false);
   const [playError, setPlayError] = useState("");
+  const [hidden, setHidden] = useState(false);
+  const presentation = useVideoPresentation(video, frame, src);
+
+  useEffect(() => () => window.clearTimeout(hideTimer.current), []);
+
+  function revealControls() {
+    window.clearTimeout(hideTimer.current);
+    setHidden(false);
+    const element = video.current;
+    if (element && !element.paused && !element.ended && !element.error && !overControls.current) {
+      hideTimer.current = window.setTimeout(() => setHidden(true), 2800);
+    }
+  }
 
   const attachVideo = useCallback((element: HTMLVideoElement | null) => {
     video.current = element;
@@ -84,11 +101,13 @@ export function VideoPlayer({ src, label, events }: { src: string; label: string
   const playLabel = paused ? "Play" : "Pause";
 
   return <>
-    <div className="academy-player" role="group" aria-label={label} data-paused={paused}>
+    <div className="academy-player" ref={frame} role="group" aria-label={label}
+      data-paused={paused} data-controls-hidden={hidden && !paused}
+      onPointerMove={revealControls} onPointerDown={revealControls} onFocusCapture={revealControls}>
       <div className="player-stage">
         <video className="playback-video" ref={attachVideo} key={src} src={src}
           aria-label={label} playsInline preload="metadata" {...events}
-          onLoadStart={() => { setDuration(0); setBuffered([]); setPosition(0); setPaused(true); setPlayError(""); }}
+          onLoadStart={() => { setDuration(0); setBuffered([]); setPosition(0); setPaused(true); setPlayError(""); revealControls(); }}
           onLoadedMetadata={(event) => {
             events.onLoadedMetadata?.(event);
             readTimeline(event.currentTarget);
@@ -100,9 +119,10 @@ export function VideoPlayer({ src, label, events }: { src: string; label: string
             events.onTimeUpdate?.(event);
             setPosition(event.currentTarget.currentTime);
           }}
-          onPlay={(event) => { events.onPlay?.(event); setPaused(false); }}
-          onPause={(event) => { events.onPause?.(event); setPaused(true); }}
-          onEnded={() => setPaused(true)}
+          onPlay={(event) => { events.onPlay?.(event); setPaused(false); revealControls(); }}
+          onPause={(event) => { events.onPause?.(event); setPaused(true); revealControls(); }}
+          onEnded={() => { setPaused(true); revealControls(); }}
+          onError={(event) => { revealControls(); events.onError?.(event); }}
           onRateChange={(event) => {
             preferences.current.speed = event.currentTarget.playbackRate;
             setSpeed(event.currentTarget.playbackRate);
@@ -116,7 +136,13 @@ export function VideoPlayer({ src, label, events }: { src: string; label: string
           <span className="player-center-icon"><PlayerIcon name={paused ? "play" : "pause"} /></span>
         </button>
       </div>
-      <div className="player-controls">
+      <div className="player-controls" onPointerEnter={(event) => {
+        overControls.current = event.pointerType === "mouse";
+        revealControls();
+      }} onPointerLeave={() => {
+        overControls.current = false;
+        revealControls();
+      }}>
         <div className="player-timeline">
           <div className="player-track" aria-hidden="true">
             {duration > 0 && buffered.map(({ start, end }) => <span className="player-buffered" key={start}
@@ -152,10 +178,21 @@ export function VideoPlayer({ src, label, events }: { src: string; label: string
               onChange={(event) => { if (video.current) video.current.playbackRate = Number(event.currentTarget.value); }}>
               {speeds.map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
             </select>
+            {presentation.allowsPiP && <button className="player-icon-button" type="button"
+              aria-label={presentation.pictureInPicture ? "Exit picture in picture" : "Picture in picture"}
+              title={presentation.pictureInPicture ? "Exit picture in picture" : "Picture in picture"}
+              onClick={() => void presentation.togglePictureInPicture()}><PlayerIcon name="pip" /></button>}
+            {presentation.allowsFullscreen && <button className="player-icon-button" type="button"
+              aria-label={presentation.fullscreen ? "Exit fullscreen" : "Fullscreen"}
+              title={presentation.fullscreen ? "Exit fullscreen" : "Fullscreen"}
+              onClick={() => void presentation.toggleFullscreen()}>
+              <PlayerIcon name={presentation.fullscreen ? "exit-fullscreen" : "fullscreen"} />
+            </button>}
           </div>
         </div>
       </div>
     </div>
     {playError && <p className="empty-state" role="alert">{playError}</p>}
+    {presentation.error && <p className="empty-state" role="alert">{presentation.error}</p>}
   </>;
 }
