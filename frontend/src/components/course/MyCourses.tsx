@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useOwnedCourses } from "../../hooks/use-owned-courses";
 import { useAccount } from "../layout/AccountProvider";
 import { CourseRefund } from "../payment/CourseRefund";
+import { PaymentSuccessToast } from "../payment/PaymentSuccessToast";
 import { Arrow } from "../ui/Arrow";
 import { CatalogImage } from "./CatalogImage";
 
@@ -40,6 +41,7 @@ export function MyCourses() {
   const { token, profile, ready, signedIn, accountError } = useAccount();
   const [attempt, setAttempt] = useState(0);
   return <main className="public-wrap learning-page" aria-labelledby="my-courses-heading">
+    <PaymentSuccessToast destination="/my-courses" />
     <header className="library-heading">
       <div>
         <h1 id="my-courses-heading">My Courses</h1>

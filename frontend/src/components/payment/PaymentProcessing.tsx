@@ -62,29 +62,39 @@ function PollEnrollment({ courseId, token, userId }: { courseId: string; token: 
     return stop;
   }, [attempt, courseId, router, token, userId]);
 
-  if (state === "checking") return <p role="status">Confirming your payment…</p>;
-
-  return <>
-    {state === "timeout"
-      ? <p role="status">Still confirming your payment. If money was deducted, your access will appear shortly. Check My Courses.</p>
-      : <p role="alert">Could not check your payment status. Please try again.</p>}
+  const checking = state === "checking";
+  return <div className="confirmation-state">
+    <svg className="confirmation-state-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+    <h2>{checking ? "Confirming your payment" : state === "timeout" ? "Confirmation is taking longer" : "Could not check payment status"}</h2>
+    {checking
+      ? <p role="status">We’re checking whether your payment has been confirmed. Your course becomes available after confirmation.</p>
+      : state === "timeout"
+        ? <p role="status">Still confirming your payment. If it’s confirmed, the course will appear in My Courses. You can check again here.</p>
+        : <p role="alert">Could not check your payment status. Try checking again.</p>}
     <div className="actions">
       <Link className="button button-secondary" href={MY_COURSES}>My Courses</Link>
-      <button className="button button-primary" type="button" onClick={() => {
+      {!checking && <button className="button button-primary" type="button" onClick={() => {
         setState("checking");
         setAttempt((previous) => previous + 1);
-      }}>Check again</button>
+      }}>Check again</button>}
     </div>
-  </>;
+  </div>;
 }
 
 export function PaymentProcessing({ courseId }: { courseId: string }) {
   const { ready, signedIn, profile, token, userId, accountError } = useAccount();
-  return <main className="container sections">
-    <section className="admin-panel admin-editor">
-      <h1>Payment confirmation</h1>
-      {!profile && !accountError && (!ready || signedIn) && <p role="status">Checking your account…</p>}
-      {ready && !signedIn && <p>Sign in to see your enrollment in <Link href={MY_COURSES}>My Courses</Link>.</p>}
+  return <main className="public-wrap learning-page transaction-page confirmation-page">
+    <h1>Payment confirmation</h1>
+    <section className="transaction-panel confirmation-card" aria-label="Payment status">
+      {!profile && !accountError && (!ready || signedIn) && <p>Checking your account…</p>}
+      {ready && !signedIn && <>
+        <p>Sign in to check your course enrollment.</p>
+        <Link className="button button-primary" href="/login">Sign in</Link>
+      </>}
+      {signedIn && accountError && <Link className="button button-secondary" href={MY_COURSES}>My Courses</Link>}
       {profile && token && userId && <PollEnrollment key={`${userId}:${courseId}`} courseId={courseId} token={token} userId={userId} />}
     </section>
   </main>;

@@ -49,9 +49,12 @@ it("polls immediately, redirects on paid, and shows the toast once on the curren
 
 it("uses My Courses when the backend cannot resolve a safe slug", async () => {
   status.mockResolvedValueOnce({ status: ENROLLMENT_STATUS.PAID, courseSlug: null });
-  render(<PaymentProcessing courseId="course-1" />);
+  const { unmount } = render(<PaymentProcessing courseId="course-1" />);
   await flush();
   expect(router.replace).toHaveBeenCalledExactlyOnceWith("/my-courses");
+  unmount();
+  render(<PaymentSuccessToast destination="/my-courses" />);
+  expect(screen.getByRole("status").textContent).toBe("Payment successful");
 });
 
 it("times out after 90 seconds and Check again starts a fresh polling window", async () => {

@@ -1,0 +1,27 @@
+
+.confirmation-page { max-inline-size: 50rem; }
+.confirmation-card { margin-block-start: 1rem; }
+.confirmation-card p { margin: .6rem 0 1.15rem; max-inline-size: 58ch; }
+.confirmation-state .actions { gap: .65rem; }
+.confirmation-state-icon {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: .55rem;
+  margin-block-end: .85rem;
+  border-radius: 50%;
+  background: var(--tinted);
+  color: var(--accent);
+}
+.confirmation-state h2 { margin-block: 0 .4rem; }
+.payment-toast {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  font-weight: 650;
+}
+.public-site .payment-toast, .student-site:has(.learning-page) .payment-toast {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 .65rem 1.8rem rgb(36 64 50 / 13%);
+}

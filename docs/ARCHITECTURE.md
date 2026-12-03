@@ -249,7 +249,7 @@ Rules:
 - Components are PascalCase `.tsx` files, hooks start with `use`, and other files are kebab-case.
 - Only `NEXT_PUBLIC_` variables exist in the frontend. If a value is secret, it must not be there.
 - Payment success pages only poll the backend for the enrollment status. They never mark anything as paid.
-- Confirmation polls every three seconds for up to 90 seconds. A paid response redirects to the course slug from the backend or to My Courses and shows the success toast at the destination.
+- Confirmation polls every three seconds for up to 90 seconds. The page shows separate pending, delayed, and failed checks. A paid response redirects to the course slug from the backend or to My Courses and shows the success toast once at either destination.
 - Checkout uses the order ID and amount returned by the backend.
 - The checkout summary shows the catalog price. Razorpay presents the amount from the saved order, which also covers retries of pending orders.
 - My Courses shows refund eligibility from the backend and stops offering a request after the deadline. Student refund history lives at `/account/refunds`.

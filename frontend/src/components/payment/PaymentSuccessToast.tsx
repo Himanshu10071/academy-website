@@ -36,5 +36,10 @@ export function PaymentSuccessToast({ destination }: { destination: string }) {
     return () => clearTimeout(timeout);
   }, [shownFor]);
 
-  return shownFor && shownFor === userId ? <p className="payment-toast" role="status">Payment successful</p> : null;
+  return shownFor && shownFor === userId ? <p className="payment-toast" role="status">
+    <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="none">
+      <path d="m4.5 10 3.5 3.5 7.5-7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+    Payment successful
+  </p> : null;
 }
