@@ -60,16 +60,9 @@
   padding-block: .65rem;
 }
 .public-header-content > :last-child:not(:first-child) { justify-self: end; }
-.brand-link {
-  display: inline-flex;
-  align-items: center;
-  gap: .55rem;
-  justify-self: start;
-  min-block-size: 2.75rem;
+.public-site .brand-link {
   font: 400 1.85rem/1 var(--display);
-  white-space: nowrap;
 }
-.brand-link svg { flex: none; color: var(--accent); }
 .public-links { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(1rem, 3vw, 2rem); }
 .public-links a, .public-text-link { display: inline-flex; align-items: center; min-block-size: 2.75rem; gap: .375rem; }
 .public-links a { font-size: .925rem; font-weight: 550; }
@@ -270,7 +263,6 @@
 
 .public-footer { color: #f8f5ee; background: #193d34; }
 .public-footer :focus-visible { outline-color: #bddfc9; }
-.public-footer .brand-link svg { color: #e7ede5; --mark-paper: #193d34; }
 .footer-content { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.5rem; }
 .footer-content small { color: #d1dfd4; }
 
@@ -297,8 +289,7 @@
 }
 
 @media (max-width: 32rem) {
-  .brand-link { font-size: clamp(1.27rem, 5.1vw, 1.7rem); gap: .37rem; }
-  .brand-link svg { width: 1.7rem; height: 1.7rem; }
+  .public-site .brand-link { font-size: clamp(1.27rem, 5.1vw, 1.7rem); gap: .37rem; }
   .public-header .button { font-size: .8rem; padding-inline: .65rem; white-space: nowrap; }
   .hero-actions { row-gap: .25rem; }
   .hero-copy > p { margin-block: 1.15rem 1.35rem; }
@@ -310,8 +301,8 @@
 }
 
 @media (max-width: 22.5rem) {
-  .brand-link { font-size: 1.17rem; }
-  .brand-link svg { width: 1.55rem; height: 1.55rem; }
+  .public-site .brand-link { font-size: 1.17rem; }
+  .public-site .brand-logo { inline-size: 1.65rem; }
   .public-header-content { column-gap: .45rem; }
   .public-header .button { padding-inline: .52rem; }
 }

@@ -36,7 +36,21 @@ a:focus-visible, button:focus-visible, input:focus-visible {
   padding-block: .7rem;
   gap: .65rem 1.25rem;
 }
-.wordmark { font-size: 1.15rem; font-weight: 780; }
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  justify-self: start;
+  min-block-size: 2.75rem;
+  font-size: 1.15rem;
+  font-weight: 780;
+  white-space: nowrap;
+}
+.brand-logo {
+  flex: none;
+  inline-size: clamp(1.8rem, 3.5vw, 3rem);
+  block-size: auto;
+}
 .account-actions, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .account-name { overflow-wrap: anywhere; font-weight: 650; }
 

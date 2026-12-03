@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { PublicBrand } from "../components/layout/PublicBrand";
+import { AcademyBrand } from "../components/layout/AcademyBrand";
 import { PublicFooter } from "../components/layout/PublicFooter";
 import { Arrow } from "../components/ui/Arrow";
 import "./public.css";
@@ -9,7 +9,7 @@ export default function NotFound() {
   return <div className="public-site">
     <a className="skip-link" href="#main-content">Skip to content</a>
     <header className="public-header">
-      <div className="public-wrap public-header-content"><PublicBrand /></div>
+      <div className="public-wrap public-header-content"><AcademyBrand /></div>
     </header>
     <main id="main-content" tabIndex={-1} className="public-wrap recovery-page">
       <h1>Page not found</h1>

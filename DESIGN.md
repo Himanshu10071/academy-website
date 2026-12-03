@@ -6,6 +6,7 @@ Prince Academy sells recorded video courses. Public pages help visitors evaluate
 
 - Use warm ivory `#f8f5ee` for the canvas, ink `#222824` for text, and deep green `#265549` for primary actions. Use off-white on raised surfaces and pale sage for the demo section. State messages pair color with plain labels.
 - Instrument Serif is the public display face. Geist is the UI and body face. Both are served locally. Use tabular numerals for money and duration.
+- Use the original square academy logo from `frontend/public/academy-logo.svg`. Keep the text wordmark beside it in shared navigation for legibility at small sizes.
 - Align sections to the same responsive content width. Give public pages space for reading and keep student and admin layouts compact enough for their tasks.
 - Keep media at stable aspect ratios. Use course artwork and teacher photos when available. Omit missing or broken artwork in the public catalog. The homepage study image is generated editorial art illustrating recorded study.
 - Use a single hero entrance and short control transitions. Reduced-motion preferences disable them. Use native video controls and dialogs, clear focus indicators, a skip link, and descriptive actions.
