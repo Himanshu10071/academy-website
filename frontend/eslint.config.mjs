@@ -14,8 +14,4 @@ export default defineConfig(
     files: ["src/components/payment/CourseRefund.tsx"],
     rules: { "react-hooks/purity": "off" },
   },
-  {
-    files: ["src/app/(student)/checkout/**/page.tsx"],
-    rules: { "react-hooks/error-boundaries": "off" },
-  },
 );
