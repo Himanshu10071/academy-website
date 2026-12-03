@@ -5,6 +5,7 @@ import { AccountProvider } from "../../components/layout/AccountProvider";
 import "../public.css";
 import "../learning.css";
 import "../transactions.css";
+import "../student-refunds.css";
 
 export default function StudentLayout({ children }: { children: ReactNode }) {
   return <div className="student-site">

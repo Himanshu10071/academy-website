@@ -1,0 +1,26 @@
+
+.refund-page { max-inline-size: 57rem; }
+.refund-explainer { max-inline-size: 60ch; }
+.refund-history { display: grid; gap: .8rem; padding: 0; margin: 1.5rem 0 0; list-style: none; }
+.refund-record { padding: clamp(1rem, 3.5vw, 1.6rem); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.refund-record-header { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: .55rem 1rem; }
+.refund-record .refund-status {
+  display: inline-block;
+  background: var(--tinted);
+  color: var(--accent);
+  border-radius: 99rem;
+  padding: .18rem .65rem;
+  font-size: .85rem;
+  font-weight: 650;
+  text-transform: none;
+}
+.refund-record time { display: block; margin-block-start: .5rem; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.refund-record dl { margin: .85rem 0 0; border-block-start: 1px solid var(--border); padding-block-start: .8rem; }
+.refund-record dl > div + div { margin-block-start: .7rem; }
+.refund-record dt { font-weight: 620; }
+.refund-record dd { margin: .18rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
+.student-refund-dialog .dialog-copy { margin-block-end: .7rem; }
+.student-refund-dialog ul { display: grid; gap: .4rem; padding-inline-start: 1.2rem; margin-block: 0 1.2rem; color: var(--muted); }
+.student-refund-dialog textarea { border-color: var(--control-border); }
+.student-refund-dialog textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.refund-card-action[tabindex="-1"]:focus { outline: 2px solid var(--focus, var(--accent)); outline-offset: 4px; }

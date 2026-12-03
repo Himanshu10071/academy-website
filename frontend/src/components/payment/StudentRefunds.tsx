@@ -1,13 +1,21 @@
 "use client";
 
-import type { StudentRefundRequest } from "@academy/shared";
+import { REFUND_STATUS, type RefundStatus, type StudentRefundRequest } from "@academy/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { listMyRefunds } from "../../lib/api/refunds";
 import { formatPaymentDate, refundStatusLabel } from "../../lib/refund-format";
-import { GoogleSignIn } from "../layout/AcademyHeader";
 import { useAccount } from "../layout/AccountProvider";
+import { Arrow } from "../ui/Arrow";
+
+const statusDetail: Record<RefundStatus, string> = {
+  [REFUND_STATUS.REQUESTED]: "The academy will review your request.",
+  [REFUND_STATUS.APPROVED]: "The academy approved the refund. Payment processing is pending.",
+  [REFUND_STATUS.REJECTED]: "The academy declined the request.",
+  [REFUND_STATUS.PROCESSED]: "The refund was processed and course access has ended.",
+  [REFUND_STATUS.FAILED]: "The refund could not be completed. The academy can retry it.",
+};
 
 function RefundHistory({ token }: { token: string }) {
   const [requests, setRequests] = useState<StudentRefundRequest[]>();
@@ -23,39 +31,46 @@ function RefundHistory({ token }: { token: string }) {
     return () => controller.abort();
   }, [token, check]);
 
-  if (failed) return <div>
+  if (failed) return <div className="learning-status">
     <p role="alert">Could not load your refund requests.</p>
     <button className="button button-secondary" type="button" onClick={() => {
       setFailed(false);
       setCheck((value) => value + 1);
     }}>Try again</button>
   </div>;
-  if (!requests) return <p role="status">Loading refund requests…</p>;
-  if (!requests.length) return <p className="empty-state">You haven’t requested any refunds.</p>;
+  if (!requests) return <p className="learning-status" role="status">Loading refund requests…</p>;
+  if (!requests.length) return <div className="learning-status">
+    <h2>No refund requests yet</h2>
+    <p>Requests you submit from My Courses will appear here.</p>
+    <Link className="button button-secondary" href="/my-courses">Go to My Courses <Arrow /></Link>
+  </div>;
 
-  return <ul className="admin-list admin-panel">
-    {requests.map((request) => <li key={request.id}>
-      <div>
-        <strong>{request.courseName}</strong>
-        <p>{formatPaymentDate(request.requestedAt)} · {refundStatusLabel[request.status]}</p>
-        <p>{request.reason}</p>
-        {request.adminNote && <p><strong>Admin note</strong> {request.adminNote}</p>}
+  return <ul className="refund-history">
+    {requests.map((request) => <li className="refund-record" key={request.id}>
+      <div className="refund-record-header">
+        <h2>{request.courseName}</h2>
+        <span className="refund-status">{refundStatusLabel[request.status]}</span>
       </div>
+      <time dateTime={request.requestedAt}>Requested {formatPaymentDate(request.requestedAt)}</time>
+      <p>{statusDetail[request.status]}</p>
+      <dl>
+        <div><dt>Your reason</dt><dd>{request.reason}</dd></div>
+        {request.adminNote && <div><dt>Note from the academy</dt><dd>{request.adminNote}</dd></div>}
+      </dl>
     </li>)}
   </ul>;
 }
 
 export function StudentRefunds() {
-  const { token, ready, accountError } = useAccount();
-  return <main className="container sections">
-    <section aria-labelledby="refund-history-heading">
-      <Link className="catalog-back" href="/my-courses">← My Courses</Link>
-      <h1 id="refund-history-heading">Refund requests</h1>
-      {!ready && <p role="status">{accountError || "Checking your account…"}</p>}
-      {ready && !token && <div className="empty-state">
-        <p>Sign in to see your refund requests.</p><GoogleSignIn primary />
-      </div>}
-      {token && <RefundHistory key={token} token={token} />}
-    </section>
+  const { token, profile, ready, signedIn, accountError } = useAccount();
+  return <main className="public-wrap learning-page transaction-page refund-page">
+    <Link className="learning-link" href="/my-courses"><Arrow direction="left" /> My Courses</Link>
+    <h1>Refund requests</h1>
+    <p className="refund-explainer">You can request a refund within three days of payment. The academy reviews each request.</p>
+    {!profile && !accountError && (!ready || signedIn) && <p className="learning-status">Checking your account…</p>}
+    {ready && !signedIn && <div className="learning-status">
+      <p>Sign in to see your refund requests.</p><Link className="button button-primary" href="/login">Sign in</Link>
+    </div>}
+    {profile && token && <RefundHistory key={token} token={token} />}
   </main>;
 }

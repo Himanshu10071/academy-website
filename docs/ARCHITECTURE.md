@@ -252,7 +252,7 @@ Rules:
 - Confirmation polls every three seconds for up to 90 seconds. The page shows separate pending, delayed, and failed checks. A paid response redirects to the course slug from the backend or to My Courses and shows the success toast once at either destination.
 - Checkout uses the order ID and amount returned by the backend.
 - The checkout summary shows the catalog price. Razorpay presents the amount from the saved order, which also covers retries of pending orders.
-- My Courses shows refund eligibility from the backend and stops offering a request after the deadline. Student refund history lives at `/account/refunds`.
+- My Courses shows refund eligibility from the backend and stops offering a request after the deadline. The request dialog shows the saved deadline and explains when access ends. Student refund history at `/account/refunds` shows the current status, reason, and any academy note.
 - My Courses links to the owned course and keeps eligible refund actions within each course row. The watch page uses the signed playback response to show the lecture title and request its curriculum. A manual retry requests playback through the same protected endpoint.
 - The admin Payments page opens on All payments. Its View filter switches to the refund queue, where admins can filter by status and approve, reject, or retry. `/admin/refunds` opens the same page with Refunds selected.
 - The admin Courses list shows Published and Unpublished badges using the course's saved publication state.
