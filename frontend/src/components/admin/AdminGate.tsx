@@ -2,14 +2,22 @@
 
 import { ROLE } from "@academy/shared";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { useAccount } from "../layout/AccountProvider";
 
+const destinations = [
+  { href: "/admin/courses", label: "Courses" },
+  { href: "/admin/teachers", label: "Teachers" },
+  { href: "/admin/demos", label: "Demos" },
+  { href: "/admin/payments", label: "Payments" },
+];
+
 export function AdminGate({ children }: { children: ReactNode }) {
   const { ready, signedIn, profile, token, accountError } = useAccount();
   const router = useRouter();
+  const pathname = usePathname();
   const allowed = Boolean(token && profile?.role === ROLE.ADMIN);
   const denied = (ready && !signedIn) || Boolean(profile && profile.role !== ROLE.ADMIN);
 
@@ -18,20 +26,22 @@ export function AdminGate({ children }: { children: ReactNode }) {
   }, [denied, router]);
 
   if (!allowed) {
-    return <main className="container sections"><p role="status">
+    return <main id="admin-content" tabIndex={-1} className="public-wrap sections"><p role="status">
       {denied ? "Returning to the homepage…" : accountError || "Checking admin access…"}
     </p></main>;
   }
 
   return (
-    <main className="container admin-main">
-      <nav className="actions admin-nav" aria-label="Admin navigation">
-        <Link className="button button-secondary" href="/admin/teachers">Teachers</Link>
-        <Link className="button button-secondary" href="/admin/courses">Courses</Link>
-        <Link className="button button-secondary" href="/admin/demos">Demos</Link>
-        <Link className="button button-secondary" href="/admin/payments">Payments</Link>
-      </nav>
-      <div key={profile?.id}>{children}</div>
-    </main>
+    <div className="public-wrap admin-workspace">
+      <aside>
+        <p className="admin-section-label">Admin workspace</p>
+        <nav className="admin-workspace-nav" aria-label="Admin navigation">
+          {destinations.map(({ href, label }) => <Link key={href} href={href}
+            aria-current={pathname === href || pathname.startsWith(href + "/") ||
+              href === "/admin/payments" && pathname === "/admin/refunds" ? "page" : undefined}>{label}</Link>)}
+        </nav>
+      </aside>
+      <main id="admin-content" tabIndex={-1} className="admin-main" key={profile?.id}>{children}</main>
+    </div>
   );
 }

@@ -1,0 +1,38 @@
+
+.admin-site .site-header { background: var(--background); }
+.admin-site .header-inner { width: min(100% - var(--gutter) * 2, 76rem); }
+.admin-workspace {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: clamp(1.4rem, 4vw, 3.5rem);
+  align-items: start;
+  padding-block: clamp(1.5rem, 4vw, 3rem) 4rem;
+}
+.admin-workspace .admin-main { padding: 0; min-width: 0; }
+.admin-section-label { margin: 0 0 .75rem .65rem; font-size: 1rem; color: var(--muted); font-weight: 650; }
+.admin-workspace-nav { display: grid; gap: .3rem; }
+.admin-workspace-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border-radius: .55rem;
+  font-weight: 580;
+}
+.admin-workspace-nav a:hover { background: var(--surface); }
+.admin-workspace-nav a[aria-current] { color: var(--accent); background: var(--tinted); font-weight: 700; }
+.admin-site .admin-main h1 { margin: .15rem 0 .8rem; font: 620 clamp(2rem, 4.4vw, 3.2rem)/1.13 var(--sans); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.admin-site .admin-main h2 { font-size: 1.12rem; }
+.admin-site .admin-feedback { color: var(--danger); background: var(--surface); border-color: var(--control-border); }
+.admin-site :is(.admin-form, .admin-list) :is(input, textarea, select) {
+  background: var(--background);
+  border-color: var(--control-border);
+  min-height: 2.75rem;
+}
+.admin-site .course-publication.is-published { background: var(--tinted); color: var(--accent); border-color: var(--border); }
+@media (max-width: 52rem) {
+  .admin-workspace { grid-template-columns: minmax(0, 1fr); }
+  .admin-section-label { margin-inline-start: 0; }
+  .admin-workspace-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .admin-workspace-nav a { justify-content: center; padding-inline: .25rem; font-size: .875rem; }
+}

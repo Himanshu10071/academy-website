@@ -258,6 +258,7 @@ Rules:
 - The player offers fullscreen and picture-in-picture when the browser exposes those modes. Controls hide after inactivity during playback and return on pointer or keyboard interaction.
 - The admin Payments page opens on All payments. Its View filter switches to the refund queue, where admins can filter by status and approve, reject, or retry. `/admin/refunds` opens the same page with Refunds selected.
 - The admin Courses list shows Published and Unpublished badges using the course's saved publication state.
+- The admin workspace highlights the current section and puts navigation above the content on narrow screens. The same admin gate wraps all destinations.
 - Refund revocation stops new playback links. Already-issued links retain the configured expiration.
 
 ---

@@ -3,7 +3,15 @@ import type { ReactNode } from "react";
 import { AdminGate } from "../../../components/admin/AdminGate";
 import { AcademyHeader } from "../../../components/layout/AcademyHeader";
 import { AccountProvider } from "../../../components/layout/AccountProvider";
+import "../../public.css";
+import "../../admin.css";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
-  return <AccountProvider><AcademyHeader /><AdminGate>{children}</AdminGate></AccountProvider>;
+  return <div className="public-site admin-site">
+    <AccountProvider>
+      <a className="skip-link" href="#admin-content">Skip to content</a>
+      <AcademyHeader />
+      <AdminGate>{children}</AdminGate>
+    </AccountProvider>
+  </div>;
 }
