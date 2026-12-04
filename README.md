@@ -53,4 +53,4 @@ To test from a course page, add the Razorpay Test Mode `RAZORPAY_KEY_ID` and `RA
 
 Run the frontend component tests with `npm test --workspace=@academy/frontend`.
 
-Students request refunds from **My Courses** and track them under **Refund requests**. Admins open **Payments** and choose **Refunds** in the View filter to review requests.
+Students request refunds from **My Courses** and track them under **Refund requests**. Admins open **Payments** and choose **Refunds** to review requests.

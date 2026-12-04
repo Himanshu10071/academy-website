@@ -60,7 +60,7 @@ export function RefundNoteDialog({
     }
   }
 
-  return <dialog ref={dialog} className={`profile-dialog refund-dialog${details ? " student-refund-dialog" : ""}`}
+  return <dialog ref={dialog} className="profile-dialog refund-dialog"
     aria-labelledby={titleId} aria-describedby={details ? detailsId : undefined} onCancel={(event) => {
     event.preventDefault();
     if (!submitting.current) onClose();

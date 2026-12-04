@@ -19,8 +19,8 @@
 .refund-record dl > div + div { margin-block-start: .7rem; }
 .refund-record dt { font-weight: 620; }
 .refund-record dd { margin: .18rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
-.student-refund-dialog .dialog-copy { margin-block-end: .7rem; }
-.student-refund-dialog ul { display: grid; gap: .4rem; padding-inline-start: 1.2rem; margin-block: 0 1.2rem; color: var(--muted); }
-.student-refund-dialog textarea { border-color: var(--control-border); }
-.student-refund-dialog textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.student-site .refund-dialog .dialog-copy { margin-block-end: .7rem; }
+.student-site .refund-dialog ul { display: grid; gap: .4rem; padding-inline-start: 1.2rem; margin-block: 0 1.2rem; color: var(--muted); }
+.student-site .refund-dialog textarea { border-color: var(--control-border); }
+.student-site .refund-dialog textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .refund-card-action[tabindex="-1"]:focus { outline: 2px solid var(--focus, var(--accent)); outline-offset: 4px; }
