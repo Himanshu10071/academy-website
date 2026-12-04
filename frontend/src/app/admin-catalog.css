@@ -1,0 +1,22 @@
+
+.admin-site .admin-catalog-grid { grid-template-columns: minmax(0, 1.28fr) minmax(16rem, 1fr); gap: 1.2rem; }
+.admin-page-title { margin-block-end: 1.25rem; }
+.admin-page-title p { color: var(--muted); margin: 0; }
+.admin-records > li { padding-block: 1rem; }
+.admin-records > li:first-child { padding-block-start: .25rem; }
+.admin-record-name { display: block; font-size: 1.03rem; }
+.admin-form-copy { margin: -.25rem 0 1.1rem; color: var(--muted); font-size: .925rem; }
+.admin-form-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .85rem; }
+.admin-form-section .full-field { grid-column: 1 / -1; }
+.admin-form-section label > small { color: var(--muted); font-weight: 400; }
+.admin-publication { background: var(--tinted); }
+.admin-publication p { color: var(--muted); }
+.admin-site .catalog-status { background: var(--tinted); color: var(--accent); padding: .15rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 640; white-space: nowrap; }
+.admin-site .catalog-status-neutral { background: var(--background); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+.admin-catalog-grid .admin-panel { min-width: 0; scroll-margin-top: 1.3rem; }
+@media (max-width: 52rem) {
+  .admin-site .admin-catalog-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 35rem) {
+  .admin-form-section { grid-template-columns: minmax(0, 1fr); }
+}
