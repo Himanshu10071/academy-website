@@ -202,6 +202,8 @@ The bucket needs CORS configured to allow `PUT`, `Content-Type`, and `If-None-Ma
 
 The browser tracks active lecture uploads by admin and course. In-app navigation preserves the live transfer. After a full reload, reopening the lecture page recovers the MP4 saved in IndexedDB. The app first tries to confirm the existing S3 object. If the object is missing, it obtains a fresh signed URL and restarts the single PUT on the same lecture with a new progress percentage. When the browser lacks a local copy, the admin can reselect the MP4 on the existing lecture row. Preview appears only after the lecture is ready.
 
+The lecture workspace puts order, visibility, and upload state in the list. Preview and move buttons stay visible, and the More menu groups rename, visibility, and delete actions. The demo workspace shows draft status and display order before the editor.
+
 #### Future scope: resumable multipart uploads
 
 Use S3 multipart uploads for lectures so the browser can upload the MP4 in parts. Save the upload ID and completed part receipts, then resume after refresh from the bytes S3 has accepted. Any unfinished part starts again. The backend completes the multipart upload and verifies the final object before marking the lecture ready.

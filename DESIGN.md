@@ -26,5 +26,5 @@ The public shell is styled in `frontend/src/app/public.css`. The `public-wrap` c
 1. Public catalog, course details, demo player, and not-found screens.
 2. Accounts and learning. Sign-in pairs an academy introduction with Google sign-in and stacks on mobile. Account actions share a compact disclosure. My Courses leads with the course action, and the watch page places the lesson title above the player with the curriculum alongside it on wide screens.
 3. Checkout separates the catalog price and payment action. Confirmation gives pending, delayed, and failed checks distinct states. Refund requests show the saved deadline, review requirement, and effect on course access, with the status and academy note in history.
-4. Admin catalog and video operations.
+4. Admin catalog and video operations. A compact workspace navigation marks the current section. Course publication has a dedicated panel, and teacher and video lists lead with the existing records. Lecture rows keep preview and order controls close to the title and group secondary actions.
 5. Admin finance and whole-site review.

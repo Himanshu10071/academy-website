@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 
 import { ApiError } from "../../lib/api/client";
 
-export function DeleteLectureDialog({ name, isLastVisible, onDelete, onClose }: {
+export function DeleteLectureDialog({ name, isLastVisible, onDelete, onClose, returnFocus }: {
   name: string;
   isLastVisible: boolean;
   onDelete: () => Promise<void>;
   onClose: () => void;
+  returnFocus?: RefObject<HTMLElement | null>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const submitting = useRef(false);
@@ -19,9 +20,18 @@ export function DeleteLectureDialog({ name, isLastVisible, onDelete, onClose }: 
 
   useEffect(() => {
     const element = dialog.current;
+    const opener = document.activeElement;
+    const fallback = returnFocus?.current;
     element?.showModal();
-    return () => element?.close();
-  }, []);
+    return () => {
+      element?.close();
+      requestAnimationFrame(() => {
+        if (element?.isConnected) return;
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+        else if (fallback?.isConnected) fallback.focus();
+      });
+    };
+  }, [returnFocus]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

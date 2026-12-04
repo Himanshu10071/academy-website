@@ -1,7 +1,7 @@
 "use client";
 
 import { VIDEO_CONTENT_TYPE, type AdminDemo } from "@academy/shared";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import { useAdminCatalog } from "../../hooks/use-admin-catalog";
 import { useAdminResource } from "../../hooks/use-admin-resource";
@@ -9,6 +9,8 @@ import { useVideoUpload } from "../../hooks/use-video-upload";
 import { formatDuration } from "../../lib/catalog-format";
 import { AdminStatus } from "./AdminStatus";
 import { UploadProgress } from "./UploadProgress";
+import "../../app/admin-catalog.css";
+import "../../app/admin-video.css";
 
 export function DemosAdmin() {
   const api = useAdminCatalog();
@@ -16,6 +18,12 @@ export function DemosAdmin() {
   const { upload, progress } = useVideoUpload();
   const [editing, setEditing] = useState<AdminDemo>();
   const [notice, setNotice] = useState("");
+  const editor = useRef<HTMLElement>(null);
+
+  function openEditor(demo?: AdminDemo) {
+    setEditing(demo);
+    requestAnimationFrame(() => editor.current?.querySelector("input")?.focus());
+  }
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,17 +63,39 @@ export function DemosAdmin() {
       const saved = await api.publishDemo(demo.id, !demo.isPublished);
       setData((previous) => previous?.map((item) => item.id === saved.id ? saved : item));
       if (editing?.id === saved.id) setEditing(saved);
+      setNotice(saved.isPublished ? "Demo published." : "Demo unpublished.");
     });
   }
 
   return (
     <>
-      <h1>Free demos</h1>
+      <div className="admin-heading admin-page-title">
+        <div><h1>Free demos</h1><p>Manage standalone videos available to visitors.</p></div>
+        {data && <button className="button button-primary" type="button" disabled={busy} onClick={() => openEditor()}>Add demo</button>}
+      </div>
       <AdminStatus error={error} loading={!data} retry={reload} />
       {notice && <p role="status">{notice}</p>}
-      {data && <div className="admin-grid">
+      {data && <div className="admin-grid admin-catalog-grid">
         <section className="admin-panel">
+          <h2>Demo list</h2>
+          {!data.length && <p>No demos yet. Upload an MP4 to add one.</p>}
+          <ul className="admin-list admin-records">{data.map((demo) => <li key={demo.id}>
+            <div>
+              <strong className="admin-record-name">{demo.name}</strong>
+              <p className="course-list-meta">
+                <span className={demo.isPublished ? "catalog-status" : "catalog-status catalog-status-neutral"}>{demo.isPublished ? "Published" : "Draft"}</span>
+                <span>Order {demo.displayOrder} · {formatDuration(demo.duration)}</span>
+              </p>
+            </div>
+            <div className="actions">
+              <button className="button button-secondary" type="button" disabled={busy} onClick={() => openEditor(demo)}>Edit</button>
+              <button className="button button-quiet" type="button" disabled={busy} onClick={() => publish(demo)}>{demo.isPublished ? "Unpublish" : "Publish"}</button>
+            </div>
+          </li>)}</ul>
+        </section>
+        <section className="admin-panel" ref={editor}>
           <h2>{editing ? "Edit demo" : "Upload a demo"}</h2>
+          <p className="admin-form-copy">{editing ? "Lower display numbers appear earlier on the homepage." : "The demo stays a draft until you publish it."}</p>
           <form key={editing?.id ?? "new"} className="admin-form" onSubmit={save}>
             <fieldset disabled={busy}>
               <label>Name<input name="name" defaultValue={editing?.name} required maxLength={150} /></label>
@@ -80,17 +110,6 @@ export function DemosAdmin() {
               </div>
             </fieldset>
           </form>
-        </section>
-        <section className="admin-panel">
-          <h2>Demo list</h2>
-          {!data.length && <p>No demos yet.</p>}
-          <ul className="admin-list">{data.map((demo) => <li key={demo.id}>
-            <div><strong>{demo.name}</strong><p>{demo.isPublished ? "Published" : "Draft"} · Order {demo.displayOrder} · {formatDuration(demo.duration)}</p></div>
-            <div className="actions">
-              <button className="button button-secondary" type="button" disabled={busy} onClick={() => setEditing(demo)}>Edit</button>
-              <button className="button button-quiet" type="button" disabled={busy} onClick={() => publish(demo)}>{demo.isPublished ? "Unpublish" : "Publish"}</button>
-            </div>
-          </li>)}</ul>
         </section>
       </div>}
     </>
