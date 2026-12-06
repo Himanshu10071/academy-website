@@ -1,5 +1,5 @@
 import type {
-  AdminCourse, AdminDemo, AdminLecture, AdminTeacher, CourseDetail, CourseInput,
+  AdminCourse, AdminDemo, AdminLecture, AdminTeacher, CatalogImage, CatalogImageKind, CourseDetail, CourseInput,
   DemoUpload, LectureUpload, PublicCourse, PublicDemo, TeacherInput, UpdateCourse,
   UpdateDemo, UpdateLecture, UpdateTeacher, UploadTarget,
 } from "@academy/shared";
@@ -15,6 +15,12 @@ export function adminCatalog(token: string) {
     return apiRequest<T>(`/admin${path}`, token, options);
   }
   return {
+    getImage: (kind: CatalogImageKind, id: string, signal: AbortSignal) =>
+      request<CatalogImage>(`/catalog-images/${kind}/${id}`, { signal }),
+    uploadImage: (kind: CatalogImageKind, id: string, image: File) =>
+      request<void>(`/catalog-images/${kind}/${id}`, { method: "PUT", body: image }),
+    removeImage: (kind: CatalogImageKind, id: string) =>
+      request<void>(`/catalog-images/${kind}/${id}`, { method: "DELETE" }),
     listTeachers: () => request<AdminTeacher[]>("/teachers"),
     createTeacher: (body: TeacherInput) => request<AdminTeacher>("/teachers", { method: "POST", body }),
     updateTeacher: (id: string, body: UpdateTeacher) => request<AdminTeacher>(`/teachers/${id}`, { body }),

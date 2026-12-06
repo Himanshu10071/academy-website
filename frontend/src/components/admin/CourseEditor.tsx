@@ -8,6 +8,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import { useAdminCatalog } from "../../hooks/use-admin-catalog";
 import { useAdminResource } from "../../hooks/use-admin-resource";
 import { AdminStatus } from "./AdminStatus";
+import { CatalogImageUpload } from "./CatalogImageUpload";
 import "../../app/admin-catalog.css";
 
 export function CourseEditor({ courseId }: { courseId?: string }) {
@@ -19,30 +20,49 @@ export function CourseEditor({ courseId }: { courseId?: string }) {
   }, [api, courseId]);
   const { data, setData, busy, error, reload, run } = useAdminResource(load);
   const [notice, setNotice] = useState("");
+  const [image, setImage] = useState<File | null>(null);
+  const [imageRevision, setImageRevision] = useState(0);
   const course = data?.course;
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const [rupees, fraction = ""] = String(fields.get("price")).split(".");
-    const body: CourseInput = {
+    const body: Omit<CourseInput, "thumbnailUrl"> = {
       name: String(fields.get("name")),
       description: String(fields.get("description")),
-      thumbnailUrl: String(fields.get("thumbnailUrl")).trim() || null,
       teacherId: String(fields.get("teacherId")),
       pricePaise: Number(rupees) * 100 + Number(fraction.padEnd(2, "0")),
     };
     setNotice("");
     void run(async () => {
       if (!course) {
-        const created = await api.createCourse(body);
+        const created = await api.createCourse({ ...body, thumbnailUrl: null });
+        setData((previous) => previous && { ...previous, course: created });
+        if (image) {
+          setNotice("Course saved. If the image upload fails, retry it below.");
+          await api.uploadImage("courses", created.id, image);
+        }
         router.replace(`/admin/courses/${created.id}`);
         return;
       }
       const saved = await api.updateCourse(course.id, { ...body, slug: String(fields.get("slug")).trim() });
       setData((previous) => previous && { ...previous, course: saved });
+      if (image) {
+        await api.uploadImage("courses", saved.id, image);
+        setImage(null);
+        updateImage(true);
+        setImageRevision((revision) => revision + 1);
+      }
       setNotice("Course saved.");
+      if (!courseId) router.replace(`/admin/courses/${saved.id}`);
     });
+  }
+
+  function updateImage(uploaded: boolean) {
+    setData((previous) => previous?.course ? {
+      ...previous, course: { ...previous.course, thumbnailUrl: null, hasUploadedImage: uploaded },
+    } : previous);
   }
 
   function publish() {
@@ -59,7 +79,7 @@ export function CourseEditor({ courseId }: { courseId?: string }) {
     <>
       <Link className="catalog-back" href="/admin/courses">← Courses</Link>
       <div className="admin-heading admin-page-title">
-        <div><h1>{courseId ? "Edit course" : "Create course"}</h1>{course && <p>{course.name}</p>}</div>
+        <div><h1>{courseId || course ? "Edit course" : "Create course"}</h1>{course && <p>{course.name}</p>}</div>
         {course && <Link className="button button-secondary" href={`/admin/courses/${course.id}/lectures`}>Manage lectures</Link>}
       </div>
       <AdminStatus error={error} loading={!data} retry={reload} />
@@ -81,9 +101,10 @@ export function CourseEditor({ courseId }: { courseId?: string }) {
                 <label>Price (₹)<input name="price" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?"
                   defaultValue={course ? (course.pricePaise / 100).toFixed(2) : ""} required /></label>
                 <label className="full-field">Description<textarea name="description" rows={4} defaultValue={course?.description} maxLength={10000} /></label>
-                <label className="full-field">Thumbnail URL<input name="thumbnailUrl" type="url" defaultValue={course?.thumbnailUrl ?? ""} /></label>
+                <CatalogImageUpload key={imageRevision} kind="courses" file={image} onFile={setImage} onChange={() => updateImage(false)}
+                  record={course ? { id: course.id, visible: course.isPublished, hasImage: course.hasUploadedImage || Boolean(course.thumbnailUrl) } : undefined} />
               </div>
-              <div className="actions"><button className="button button-primary" type="submit">Save course</button></div>
+              <div className="actions"><button className="button button-primary" type="submit">{busy && image ? "Saving image…" : "Save course"}</button></div>
             </fieldset>
           </form>}
         </section>
@@ -92,8 +113,8 @@ export function CourseEditor({ courseId }: { courseId?: string }) {
           {course ? <>
             <span className={course.isPublished ? "catalog-status" : "catalog-status catalog-status-neutral"}>{course.isPublished ? "Published" : "Unpublished"}</span>
             {course.isPublished ? <p>The course is visible in the public catalog.</p>
-              : <p>Save a description and thumbnail, and add a ready, visible lecture before publishing.</p>}
-            <button className="button button-secondary" type="button" disabled={busy} onClick={publish}>
+              : <p>Save a description, upload a thumbnail, and add a ready, visible lecture before publishing.</p>}
+            <button className="button button-secondary" type="button" disabled={busy || (!course.isPublished && !course.hasUploadedImage)} onClick={publish}>
               {course.isPublished ? "Unpublish course" : "Publish course"}
             </button>
           </> : <p>Save the course first. You can manage lectures and publication after it has been created.</p>}

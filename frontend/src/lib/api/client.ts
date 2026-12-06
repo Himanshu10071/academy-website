@@ -18,11 +18,11 @@ export async function apiRequest<T>(
 
   const headers = new Headers();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (body) headers.set("Content-Type", "application/json");
+  if (body) headers.set("Content-Type", body instanceof Blob ? body.type : "application/json");
   const response = await fetch(new URL(`/api/v1${path}`, baseUrl), {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body instanceof Blob ? body : body ? JSON.stringify(body) : undefined,
     cache: "no-store",
     signal,
   });
@@ -31,5 +31,6 @@ export async function apiRequest<T>(
     if (failure?.error) throw new ApiError(failure.error);
     throw new Error("The academy API could not complete the request.");
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }

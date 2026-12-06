@@ -8,6 +8,7 @@ import { useAdminResource } from "../../hooks/use-admin-resource";
 import { useVideoUpload } from "../../hooks/use-video-upload";
 import { formatDuration } from "../../lib/catalog-format";
 import { AdminStatus } from "./AdminStatus";
+import { CatalogImageUpload } from "./CatalogImageUpload";
 import { UploadProgress } from "./UploadProgress";
 import "../../app/admin-catalog.css";
 import "../../app/admin-video.css";
@@ -18,10 +19,12 @@ export function DemosAdmin() {
   const { upload, progress } = useVideoUpload();
   const [editing, setEditing] = useState<AdminDemo>();
   const [notice, setNotice] = useState("");
+  const [image, setImage] = useState<File | null>(null);
   const editor = useRef<HTMLElement>(null);
 
   function openEditor(demo?: AdminDemo) {
     setEditing(demo);
+    setImage(null);
     requestAnimationFrame(() => editor.current?.querySelector("input")?.focus());
   }
 
@@ -32,7 +35,6 @@ export function DemosAdmin() {
     const input = {
       name: String(fields.get("name")),
       description: String(fields.get("description")).trim() || null,
-      thumbnailUrl: String(fields.get("thumbnailUrl")).trim() || null,
     };
 
     setNotice("");
@@ -41,6 +43,11 @@ export function DemosAdmin() {
         const updated = await api.updateDemo(editing.id, { ...input, displayOrder: Number(fields.get("displayOrder")) });
         setData((previous) => previous?.map((demo) => demo.id === updated.id ? updated : demo)
           .sort((left, right) => left.displayOrder - right.displayOrder));
+        if (image) {
+          await api.uploadImage("demos", updated.id, image);
+          updateImage(updated.id, true);
+          setImage(null);
+        }
         setEditing(undefined);
         setNotice("Demo saved.");
       });
@@ -50,11 +57,33 @@ export function DemosAdmin() {
     const file = (form.elements.namedItem("video") as HTMLInputElement).files?.[0];
     if (!file) return;
     void run(async () => {
-      await upload(file, (duration) => api.startDemoUpload({ ...input, duration, contentType: VIDEO_CONTENT_TYPE }), async () => {});
+      let demoId = "";
+      await upload(file, (duration) => api.startDemoUpload({ ...input, thumbnailUrl: null, duration, contentType: VIDEO_CONTENT_TYPE }),
+        async (id) => { demoId = id; });
+      if (image) {
+        try {
+          await api.uploadImage("demos", demoId, image);
+          setImage(null);
+        } catch {
+          const demos = await api.listDemos().catch(() => null);
+          if (demos) setData(demos);
+          else reload();
+          setEditing(demos?.find((demo) => demo.id === demoId));
+          if (!demos?.some((demo) => demo.id === demoId)) form.reset();
+          setNotice("The video was saved. Open the demo editor to retry the thumbnail.");
+          return;
+        }
+      }
       form.reset();
       setNotice("Demo uploaded. You can publish it from the list.");
       reload();
     });
+  }
+
+  function updateImage(id: string, uploaded: boolean) {
+    setEditing((current) => current?.id === id ? { ...current, thumbnailUrl: null, hasUploadedImage: uploaded } : current);
+    setData((previous) => previous?.map((item) => item.id === id
+      ? { ...item, thumbnailUrl: null, hasUploadedImage: uploaded } : item));
   }
 
   function publish(demo: AdminDemo) {
@@ -86,10 +115,11 @@ export function DemosAdmin() {
                 <span className={demo.isPublished ? "catalog-status" : "catalog-status catalog-status-neutral"}>{demo.isPublished ? "Published" : "Draft"}</span>
                 <span>Order {demo.displayOrder} · {formatDuration(demo.duration)}</span>
               </p>
+              {!demo.isPublished && !demo.hasUploadedImage && <p>Upload a thumbnail to publish.</p>}
             </div>
             <div className="actions">
               <button className="button button-secondary" type="button" disabled={busy} onClick={() => openEditor(demo)}>Edit</button>
-              <button className="button button-quiet" type="button" disabled={busy} onClick={() => publish(demo)}>{demo.isPublished ? "Unpublish" : "Publish"}</button>
+              <button className="button button-quiet" type="button" disabled={busy || (!demo.isPublished && !demo.hasUploadedImage)} onClick={() => publish(demo)}>{demo.isPublished ? "Unpublish" : "Publish"}</button>
             </div>
           </li>)}</ul>
         </section>
@@ -100,13 +130,15 @@ export function DemosAdmin() {
             <fieldset disabled={busy}>
               <label>Name<input name="name" defaultValue={editing?.name} required maxLength={150} /></label>
               <label>Description<textarea name="description" defaultValue={editing?.description ?? ""} rows={3} maxLength={10000} /></label>
-              <label>Thumbnail URL<input name="thumbnailUrl" type="url" defaultValue={editing?.thumbnailUrl ?? ""} /></label>
+              <CatalogImageUpload kind="demos" file={image} onFile={setImage}
+                record={editing ? { id: editing.id, visible: editing.isPublished, hasImage: editing.hasUploadedImage || Boolean(editing.thumbnailUrl) } : undefined}
+                onChange={() => { if (editing) updateImage(editing.id, false); }} />
               {editing
                 ? <label>Display order<input name="displayOrder" type="number" min={0} max={2_147_483_647} step={1} defaultValue={editing.displayOrder} required /></label>
                 : <><label>MP4 video<input name="video" type="file" accept={VIDEO_CONTENT_TYPE} required /></label><UploadProgress progress={progress} /></>}
               <div className="actions">
-                <button className="button button-primary" type="submit">{editing ? "Save demo" : "Upload demo"}</button>
-                {editing && <button className="button button-secondary" type="button" onClick={() => setEditing(undefined)}>Cancel</button>}
+                <button className="button button-primary" type="submit">{busy && image ? "Saving demo and image…" : editing ? "Save demo" : "Upload demo"}</button>
+                {editing && <button className="button button-secondary" type="button" onClick={() => openEditor()}>Cancel</button>}
               </div>
             </fieldset>
           </form>

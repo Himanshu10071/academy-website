@@ -6,6 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useAdminCatalog } from "../../hooks/use-admin-catalog";
 import { useAdminResource } from "../../hooks/use-admin-resource";
 import { AdminStatus } from "./AdminStatus";
+import { CatalogImageUpload } from "./CatalogImageUpload";
 import "../../app/admin-catalog.css";
 
 export function TeachersAdmin() {
@@ -13,10 +14,12 @@ export function TeachersAdmin() {
   const { data, setData, busy, error, reload, run } = useAdminResource(api.listTeachers);
   const [editing, setEditing] = useState<AdminTeacher | null>(null);
   const [notice, setNotice] = useState("");
+  const [image, setImage] = useState<File | null>(null);
   const editor = useRef<HTMLElement>(null);
 
   function openEditor(teacher: AdminTeacher | null) {
     setEditing(teacher);
+    setImage(null);
     requestAnimationFrame(() => editor.current?.querySelector("input")?.focus());
   }
 
@@ -24,16 +27,22 @@ export function TeachersAdmin() {
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const input: TeacherInput = {
+    const input: Omit<TeacherInput, "photoUrl"> = {
       name: String(fields.get("name")),
       email: String(fields.get("email")).trim() || null,
       phone: String(fields.get("phone")).trim() || null,
       bio: String(fields.get("bio")).trim() || null,
-      photoUrl: String(fields.get("photoUrl")).trim() || null,
     };
     void run(async () => {
-      const saved = editing ? await api.updateTeacher(editing.id, input) : await api.createTeacher(input);
+      const saved = editing ? await api.updateTeacher(editing.id, input) : await api.createTeacher({ ...input, photoUrl: null });
       setData((previous) => [...(previous ?? []).filter(({ id }) => id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
+      if (image) {
+        setEditing(saved);
+        await api.uploadImage("teachers", saved.id, image);
+        setData((previous) => previous?.map((item) => item.id === saved.id
+          ? { ...item, hasUploadedImage: true, photoUrl: null } : item));
+        setImage(null);
+      }
       setNotice(editing ? "Teacher updated." : "Teacher added.");
       setEditing(null);
       form.reset();
@@ -64,10 +73,11 @@ export function TeachersAdmin() {
           <ul className="admin-list admin-records">{data.map((teacher) => <li key={teacher.id}>
             <div><strong className="admin-record-name">{teacher.name}</strong>
               <span className={teacher.isActive ? "catalog-status" : "catalog-status catalog-status-neutral"}>{teacher.isActive ? "Active" : "Inactive"}</span>
+              {!teacher.isActive && !teacher.hasUploadedImage && <p>Upload a photo to activate.</p>}
             </div>
             <div className="actions">
               <button className="button button-secondary" type="button" disabled={busy} onClick={() => openEditor(teacher)}>Edit</button>
-              <button className="button button-quiet" type="button" disabled={busy} onClick={() => toggle(teacher)}>
+              <button className="button button-quiet" type="button" disabled={busy || (!teacher.isActive && !teacher.hasUploadedImage)} onClick={() => toggle(teacher)}>
                 {teacher.isActive ? "Deactivate" : "Activate"}
               </button>
             </div>
@@ -80,12 +90,18 @@ export function TeachersAdmin() {
             <fieldset disabled={busy}>
               <label>Name<input name="name" defaultValue={editing?.name} required maxLength={150} /></label>
               <label>Bio<textarea name="bio" defaultValue={editing?.bio ?? ""} rows={3} maxLength={10000} /></label>
-              <label>Photo URL<input name="photoUrl" type="url" defaultValue={editing?.photoUrl ?? ""} /></label>
+              <CatalogImageUpload kind="teachers" file={image} onFile={setImage}
+                record={editing ? { id: editing.id, visible: editing.isActive, hasImage: editing.hasUploadedImage || Boolean(editing.photoUrl) } : undefined}
+                onChange={() => {
+                  setEditing((current) => current && { ...current, hasUploadedImage: false, photoUrl: null });
+                  setData((previous) => previous?.map((item) => item.id === editing?.id
+                    ? { ...item, hasUploadedImage: false, photoUrl: null } : item));
+                }} />
               <label>Email<input name="email" type="email" defaultValue={editing?.email ?? ""} /></label>
               <label>Phone<input name="phone" type="tel" defaultValue={editing?.phone ?? ""} maxLength={40} /></label>
               <div className="actions">
-                <button className="button button-primary" type="submit">Save teacher</button>
-                {editing && <button className="button button-secondary" type="button" onClick={() => setEditing(null)}>Cancel</button>}
+                <button className="button button-primary" type="submit">{busy && image ? "Saving image…" : "Save teacher"}</button>
+                {editing && <button className="button button-secondary" type="button" onClick={() => openEditor(null)}>Cancel</button>}
               </div>
             </fieldset>
           </form>
