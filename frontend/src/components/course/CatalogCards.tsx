@@ -27,7 +27,7 @@ export function DemoCard({ demo }: { demo: PublicDemo }) {
       <h3>{demo.name}</h3>
       {demo.description && <p>{demo.description}</p>}
       <div className="demo-card-actions">
-        <PlayDemo id={demo.id} name={demo.name} />
+        <PlayDemo id={demo.id} name={demo.name} thumbnailUrl={demo.thumbnailUrl} />
         {demo.duration !== null && <span className="media-duration">{formatDuration(demo.duration)}</span>}
       </div>
     </div>

@@ -20,7 +20,7 @@ function mediaTime(seconds: number) {
   return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}:${secs}`;
 }
 
-export function VideoPlayer({ src, label, events }: { src: string; label: string; events: MediaEvents }) {
+export function VideoPlayer({ src, label, events, poster }: { src: string; label: string; events: MediaEvents; poster?: string }) {
   const video = useRef<HTMLVideoElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number>(undefined);
@@ -105,7 +105,7 @@ export function VideoPlayer({ src, label, events }: { src: string; label: string
       data-paused={paused} data-controls-hidden={hidden && !paused}
       onPointerMove={revealControls} onPointerDown={revealControls} onFocusCapture={revealControls}>
       <div className="player-stage">
-        <video className="playback-video" ref={attachVideo} key={src} src={src}
+        <video className="playback-video" ref={attachVideo} key={src} src={src} poster={poster}
           aria-label={label} playsInline preload="metadata" {...events}
           onLoadStart={() => { setDuration(0); setBuffered([]); setPosition(0); setPaused(true); setPlayError(""); revealControls(); }}
           onLoadedMetadata={(event) => {

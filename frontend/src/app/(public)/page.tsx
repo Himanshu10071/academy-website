@@ -27,7 +27,7 @@ export default async function HomePage() {
           <Image src="/study-session.webp" alt="" fill preload unoptimized sizes="(max-width: 800px) 100vw, 48vw" />
         </div>
         {featuredDemo && <div className="feature-demo">
-          <PlayDemo id={featuredDemo.id} name={featuredDemo.name} featured />
+          <PlayDemo id={featuredDemo.id} name={featuredDemo.name} thumbnailUrl={featuredDemo.thumbnailUrl} featured />
           <div>
             <p>Free demo{featuredDemo.duration !== null ? ` · ${formatDuration(featuredDemo.duration)}` : ""}</p>
             <h2>{featuredDemo.name}</h2>

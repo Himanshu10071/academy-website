@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { resolveCatalogImage } from "../../lib/catalog-image";
 
 export function CatalogImage({ url, alt = "", placeholder = false }: {
   url: string | null;
@@ -9,12 +10,13 @@ export function CatalogImage({ url, alt = "", placeholder = false }: {
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
-  if (!url || url === failedUrl) {
+  const src = resolveCatalogImage(url);
+  if (!src || src === failedUrl) {
     return placeholder ? <div className="catalog-image catalog-image-placeholder" aria-hidden="true" /> : null;
   }
 
-  // Catalog artwork can be hosted on any image host selected by an admin.
+  // Supports both the catalog image endpoint and existing external artwork.
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={alt} className="catalog-image" loading="lazy"
-    referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} />;
+  return <img src={src} alt={alt} className="catalog-image" loading="lazy"
+    referrerPolicy="no-referrer" onError={() => setFailedUrl(src)} />;
 }

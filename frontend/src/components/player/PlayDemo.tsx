@@ -3,10 +3,13 @@
 import { useRef, useState } from "react";
 
 import { getDemoPlayback } from "../../lib/api/playback";
+import { resolveCatalogImage } from "../../lib/catalog-image";
 import { Dialog } from "../ui/Dialog";
 import { PlaybackVideo } from "./PlaybackVideo";
 
-export function PlayDemo({ id, name, featured = false }: { id: string; name: string; featured?: boolean }) {
+export function PlayDemo({ id, name, featured = false, thumbnailUrl }: {
+  id: string; name: string; featured?: boolean; thumbnailUrl?: string | null;
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
 
@@ -22,7 +25,8 @@ export function PlayDemo({ id, name, featured = false }: { id: string; name: str
       setOpen(false);
       trigger.current?.focus();
     }}>
-      <div className="demo-player"><PlaybackVideo label={`${name} video`} load={(signal) => getDemoPlayback(id, signal)} /></div>
+      <div className="demo-player"><PlaybackVideo label={`${name} video`} load={(signal) => getDemoPlayback(id, signal)}
+        poster={resolveCatalogImage(thumbnailUrl) ?? undefined} /></div>
     </Dialog>}
   </>;
 }
