@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { useAdminCatalog } from "../../hooks/use-admin-catalog";
 import { useAdminResource } from "../../hooks/use-admin-resource";
+import { useCatalogImageDraft } from "../../hooks/use-catalog-image-draft";
 import { AdminStatus } from "./AdminStatus";
 import { CatalogImageUpload } from "./CatalogImageUpload";
 import "../../app/admin-catalog.css";
@@ -14,7 +15,7 @@ export function TeachersAdmin() {
   const { data, setData, busy, error, reload, run } = useAdminResource(api.listTeachers);
   const [editing, setEditing] = useState<AdminTeacher | null>(null);
   const [notice, setNotice] = useState("");
-  const [image, setImage] = useState<File | null>(null);
+  const { file: image, select: setImage, error: imageError, save: saveImage } = useCatalogImageDraft("teachers");
   const editor = useRef<HTMLElement>(null);
 
   function openEditor(teacher: AdminTeacher | null) {
@@ -38,10 +39,9 @@ export function TeachersAdmin() {
       setData((previous) => [...(previous ?? []).filter(({ id }) => id !== saved.id), saved].sort((a, b) => a.name.localeCompare(b.name)));
       if (image) {
         setEditing(saved);
-        await api.uploadImage("teachers", saved.id, image);
+        if (!await saveImage(saved.id)) return;
         setData((previous) => previous?.map((item) => item.id === saved.id
           ? { ...item, hasUploadedImage: true, photoUrl: null } : item));
-        setImage(null);
       }
       setNotice(editing ? "Teacher updated." : "Teacher added.");
       setEditing(null);
@@ -90,7 +90,7 @@ export function TeachersAdmin() {
             <fieldset disabled={busy}>
               <label>Name<input name="name" defaultValue={editing?.name} required maxLength={150} /></label>
               <label>Bio<textarea name="bio" defaultValue={editing?.bio ?? ""} rows={3} maxLength={10000} /></label>
-              <CatalogImageUpload kind="teachers" file={image} onFile={setImage}
+              <CatalogImageUpload kind="teachers" file={image} onFile={setImage} saving={busy} uploadError={imageError}
                 record={editing ? { id: editing.id, visible: editing.isActive, hasImage: editing.hasUploadedImage || Boolean(editing.photoUrl) } : undefined}
                 onChange={() => {
                   setEditing((current) => current && { ...current, hasUploadedImage: false, photoUrl: null });

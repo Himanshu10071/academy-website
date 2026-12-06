@@ -67,7 +67,7 @@ it("shows live upload progress after leaving and returning, then unlocks preview
 
   const firstPage = render(<LecturesAdmin courseId={courseId} />);
   fireEvent.change(await screen.findByLabelText("Lecture name"), { target: { value: lecture.name } });
-  fireEvent.change(screen.getByLabelText("MP4 video"), {
+  fireEvent.change(screen.getByLabelText("MP4 video", { selector: "input" }), {
     target: { files: [new File(["video"], "lecture.mp4", { type: "video/mp4" })] },
   });
   fireEvent.submit(screen.getByLabelText("Lecture name").closest("form")!);
@@ -79,6 +79,7 @@ it("shows live upload progress after leaving and returning, then unlocks preview
   report(63);
   render(<LecturesAdmin courseId={courseId} />);
   const row = within(await screen.findByRole("listitem"));
+  expect(row.getByText("lecture.mp4")).toBeTruthy();
   expect(row.getByRole("progressbar", { name: "Still uploading (63%)" })).toBeTruthy();
   expect(row.queryByRole("button", { name: /preview/i })).toBeNull();
   expect((screen.getByRole("button", { name: "Working…" }) as HTMLButtonElement).closest("fieldset")?.disabled).toBe(true);

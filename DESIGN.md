@@ -9,7 +9,7 @@ Prince Academy sells recorded video courses. Public pages help visitors evaluate
 - Use the original square academy logo from `frontend/public/academy-logo.svg`. Keep the text wordmark beside it in shared navigation for legibility at small sizes.
 - Align sections to the same responsive content width. Give public pages space for reading and keep student and admin layouts compact enough for their tasks.
 - Keep media at stable aspect ratios. Use course artwork and teacher photos when available. Omit missing or broken artwork in the public catalog. The homepage study image is generated editorial art illustrating recorded study.
-- In admin editors, use a dashed image drop zone with a keyboard-accessible browse action, file limits, and an image preview. Save the record and selected image together in the editor, and explain the upload requirement next to publication and activation controls.
+- Use a compact dashed drop zone with a keyboard-accessible browse action for admin images, MP4s, and lecture recovery. Keep the preview or filename, progress, and available actions inside the picker. Explain image upload requirements next to publication and activation controls.
 - Use a single hero entrance and short control transitions. Reduced-motion preferences disable them. Keep playback controls keyboard-accessible, use native dialogs, and provide clear focus indicators, skip links, and descriptive actions.
 
 ## Frontend placement

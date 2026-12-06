@@ -5,11 +5,13 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { useAdminCatalog } from "../../hooks/use-admin-catalog";
 import { useAdminResource } from "../../hooks/use-admin-resource";
+import { useCatalogImageDraft } from "../../hooks/use-catalog-image-draft";
 import { useVideoUpload } from "../../hooks/use-video-upload";
 import { formatDuration } from "../../lib/catalog-format";
 import { AdminStatus } from "./AdminStatus";
 import { CatalogImageUpload } from "./CatalogImageUpload";
 import { UploadProgress } from "./UploadProgress";
+import { VideoUploadField } from "./VideoUploadField";
 import "../../app/admin-catalog.css";
 import "../../app/admin-video.css";
 
@@ -19,12 +21,16 @@ export function DemosAdmin() {
   const { upload, progress } = useVideoUpload();
   const [editing, setEditing] = useState<AdminDemo>();
   const [notice, setNotice] = useState("");
-  const [image, setImage] = useState<File | null>(null);
+  const { file: image, select: setImage, error: imageError, save: saveImage } = useCatalogImageDraft("demos");
+  const [video, setVideo] = useState<File | null>(null);
+  const [videoError, setVideoError] = useState("");
   const editor = useRef<HTMLElement>(null);
 
   function openEditor(demo?: AdminDemo) {
     setEditing(demo);
     setImage(null);
+    setVideo(null);
+    setVideoError("");
     requestAnimationFrame(() => editor.current?.querySelector("input")?.focus());
   }
 
@@ -44,9 +50,8 @@ export function DemosAdmin() {
         setData((previous) => previous?.map((demo) => demo.id === updated.id ? updated : demo)
           .sort((left, right) => left.displayOrder - right.displayOrder));
         if (image) {
-          await api.uploadImage("demos", updated.id, image);
+          if (!await saveImage(updated.id)) return;
           updateImage(updated.id, true);
-          setImage(null);
         }
         setEditing(undefined);
         setNotice("Demo saved.");
@@ -54,25 +59,27 @@ export function DemosAdmin() {
       return;
     }
 
-    const file = (form.elements.namedItem("video") as HTMLInputElement).files?.[0];
-    if (!file) return;
+    if (!video) return;
     void run(async () => {
       let demoId = "";
-      await upload(file, (duration) => api.startDemoUpload({ ...input, thumbnailUrl: null, duration, contentType: VIDEO_CONTENT_TYPE }),
-        async (id) => { demoId = id; });
-      if (image) {
-        try {
-          await api.uploadImage("demos", demoId, image);
-          setImage(null);
-        } catch {
-          const demos = await api.listDemos().catch(() => null);
-          if (demos) setData(demos);
-          else reload();
-          setEditing(demos?.find((demo) => demo.id === demoId));
-          if (!demos?.some((demo) => demo.id === demoId)) form.reset();
-          setNotice("The video was saved. Open the demo editor to retry the thumbnail.");
-          return;
-        }
+      setVideoError("");
+      try {
+        await upload(video, (duration) => api.startDemoUpload({ ...input, thumbnailUrl: null, duration, contentType: VIDEO_CONTENT_TYPE }),
+          async (id) => { demoId = id; });
+      } catch (failure) {
+        setVideoError(failure instanceof Error ? failure.message : "Could not upload the demo. Try again.");
+        return;
+      }
+      setVideo(null);
+      if (image && !await saveImage(demoId)) {
+        const demos = await api.listDemos().catch(() => null);
+        if (demos) setData(demos);
+        else reload();
+        const draft = demos?.find((demo) => demo.id === demoId);
+        setEditing(draft);
+        if (!draft) form.reset();
+        setNotice(draft ? "The video was saved. Retry the thumbnail in this editor." : "The video was saved. Open the demo editor to retry the thumbnail.");
+        return;
       }
       form.reset();
       setNotice("Demo uploaded. You can publish it from the list.");
@@ -130,14 +137,23 @@ export function DemosAdmin() {
             <fieldset disabled={busy}>
               <label>Name<input name="name" defaultValue={editing?.name} required maxLength={150} /></label>
               <label>Description<textarea name="description" defaultValue={editing?.description ?? ""} rows={3} maxLength={10000} /></label>
-              <CatalogImageUpload kind="demos" file={image} onFile={setImage}
+              <CatalogImageUpload kind="demos" file={image} onFile={setImage} saving={busy}
+                uploadError={imageError}
                 record={editing ? { id: editing.id, visible: editing.isPublished, hasImage: editing.hasUploadedImage || Boolean(editing.thumbnailUrl) } : undefined}
                 onChange={() => { if (editing) updateImage(editing.id, false); }} />
               {editing
                 ? <label>Display order<input name="displayOrder" type="number" min={0} max={2_147_483_647} step={1} defaultValue={editing.displayOrder} required /></label>
-                : <><label>MP4 video<input name="video" type="file" accept={VIDEO_CONTENT_TYPE} required /></label><UploadProgress progress={progress} /></>}
+                : <VideoUploadField label="MP4 video" name={video?.name} disabled={busy}
+                    status={video && !busy && !videoError ? "Ready to upload" : undefined} error={videoError}
+                    actions={video && videoError ? <button className="button button-primary" type="submit">Retry demo upload</button> : undefined}
+                    onFile={(file) => { setVideo(file); setVideoError(""); }}
+                    onClear={video ? () => { setVideo(null); setVideoError(""); } : undefined}>
+                    {video && (busy || videoError) && <UploadProgress progress={progress} />}
+                  </VideoUploadField>}
               <div className="actions">
-                <button className="button button-primary" type="submit">{busy && image ? "Saving demo and image…" : editing ? "Save demo" : "Upload demo"}</button>
+                {(editing || !videoError) && <button className="button button-primary" type="submit" disabled={!editing && !video}>
+                  {busy && image ? "Saving demo and image…" : editing ? "Save demo" : "Upload demo"}
+                </button>}
                 {editing && <button className="button button-secondary" type="button" onClick={() => openEditor()}>Cancel</button>}
               </div>
             </fieldset>

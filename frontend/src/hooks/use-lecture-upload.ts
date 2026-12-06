@@ -9,7 +9,7 @@ import { clearSavedLectureUpload, getSavedLectureUpload, saveLectureUpload } fro
 import { getSupabaseBrowser } from "../lib/supabase-browser";
 import { putVideo, readVideoDuration, VideoUploadError } from "../lib/video-upload";
 
-type UploadStatus = { name: string; lectureId?: string } & (
+type UploadStatus = { name: string; fileName: string; lectureId?: string } & (
   | { phase: "uploading"; progress: number; restarted?: boolean; recoverable?: boolean }
   | { phase: "confirming"; progress: number }
   | { phase: "ready" }
@@ -53,12 +53,13 @@ type LectureUploadJob = { file: File; name: string; lectureId?: string; duration
 async function uploadLecture(key: string, adminId: string, courseId: string, job: LectureUploadJob): Promise<boolean> {
   if (isLectureUploadActive(uploads.get(key))) return false;
   const { file, name } = job;
+  const fileName = file.name;
   const restarted = Boolean(job.lectureId);
-  setUpload(key, { name, lectureId: job.lectureId, phase: "uploading", progress: 0, restarted });
+  setUpload(key, { name, fileName, lectureId: job.lectureId, phase: "uploading", progress: 0, restarted });
 
   async function finish(lectureId: string) {
     await clearSavedLectureUpload(key).catch(() => {});
-    setUpload(key, { name, lectureId, phase: "ready" });
+    setUpload(key, { name, fileName, lectureId, phase: "ready" });
     return true;
   }
 
@@ -78,10 +79,10 @@ async function uploadLecture(key: string, adminId: string, courseId: string, job
       : await api.startLectureUpload({ courseId, name, contentType: VIDEO_CONTENT_TYPE });
     const lectureId = job.lectureId = target.id;
     const recoverable = job.saved = job.saved || await saveLectureUpload(key, { lectureId, name, duration, file }).then(() => true, () => false);
-    const reportProgress = (progress: number) => setUpload(key, { name, lectureId, phase: "uploading", progress, restarted, recoverable });
+    const reportProgress = (progress: number) => setUpload(key, { name, fileName, lectureId, phase: "uploading", progress, restarted, recoverable });
     reportProgress(0);
     await putVideo(target, file, reportProgress);
-    setUpload(key, { name, lectureId, phase: "confirming", progress: 100 });
+    setUpload(key, { name, fileName, lectureId, phase: "confirming", progress: 100 });
     const currentApi = await catalogForAdmin(adminId);
     await currentApi.confirmLectureUpload(lectureId, duration);
     return await finish(lectureId);
@@ -93,7 +94,7 @@ async function uploadLecture(key: string, adminId: string, courseId: string, job
     }
     const message = error instanceof ApiError || error instanceof VideoUploadError
       ? error.message : "Could not finish the lecture upload. Please try again.";
-    setUpload(key, { name, lectureId: job.lectureId, phase: "failed", message,
+    setUpload(key, { name, fileName, lectureId: job.lectureId, phase: "failed", message,
       retry: () => withUploadLock(key, () => uploadLecture(key, adminId, courseId, job)) });
     return false;
   }

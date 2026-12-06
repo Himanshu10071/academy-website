@@ -7,6 +7,7 @@ import { useCallback, useState, type FormEvent } from "react";
 
 import { useAdminCatalog } from "../../hooks/use-admin-catalog";
 import { useAdminResource } from "../../hooks/use-admin-resource";
+import { useCatalogImageDraft } from "../../hooks/use-catalog-image-draft";
 import { AdminStatus } from "./AdminStatus";
 import { CatalogImageUpload } from "./CatalogImageUpload";
 import "../../app/admin-catalog.css";
@@ -20,7 +21,7 @@ export function CourseEditor({ courseId }: { courseId?: string }) {
   }, [api, courseId]);
   const { data, setData, busy, error, reload, run } = useAdminResource(load);
   const [notice, setNotice] = useState("");
-  const [image, setImage] = useState<File | null>(null);
+  const { file: image, select: setImage, error: imageError, save: saveImage } = useCatalogImageDraft("courses");
   const [imageRevision, setImageRevision] = useState(0);
   const course = data?.course;
 
@@ -40,8 +41,7 @@ export function CourseEditor({ courseId }: { courseId?: string }) {
         const created = await api.createCourse({ ...body, thumbnailUrl: null });
         setData((previous) => previous && { ...previous, course: created });
         if (image) {
-          setNotice("Course saved. If the image upload fails, retry it below.");
-          await api.uploadImage("courses", created.id, image);
+          if (!await saveImage(created.id)) return;
         }
         router.replace(`/admin/courses/${created.id}`);
         return;
@@ -49,8 +49,7 @@ export function CourseEditor({ courseId }: { courseId?: string }) {
       const saved = await api.updateCourse(course.id, { ...body, slug: String(fields.get("slug")).trim() });
       setData((previous) => previous && { ...previous, course: saved });
       if (image) {
-        await api.uploadImage("courses", saved.id, image);
-        setImage(null);
+        if (!await saveImage(saved.id)) return;
         updateImage(true);
         setImageRevision((revision) => revision + 1);
       }
@@ -101,7 +100,8 @@ export function CourseEditor({ courseId }: { courseId?: string }) {
                 <label>Price (₹)<input name="price" inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?"
                   defaultValue={course ? (course.pricePaise / 100).toFixed(2) : ""} required /></label>
                 <label className="full-field">Description<textarea name="description" rows={4} defaultValue={course?.description} maxLength={10000} /></label>
-                <CatalogImageUpload key={imageRevision} kind="courses" file={image} onFile={setImage} onChange={() => updateImage(false)}
+                <CatalogImageUpload key={imageRevision} kind="courses" file={image} onFile={setImage}
+                  saving={busy} uploadError={imageError} onChange={() => updateImage(false)}
                   record={course ? { id: course.id, visible: course.isPublished, hasImage: course.hasUploadedImage || Boolean(course.thumbnailUrl) } : undefined} />
               </div>
               <div className="actions"><button className="button button-primary" type="submit">{busy && image ? "Saving image…" : "Save course"}</button></div>

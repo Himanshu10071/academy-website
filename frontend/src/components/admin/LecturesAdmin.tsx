@@ -1,6 +1,6 @@
 "use client";
 
-import { VIDEO_CONTENT_TYPE, VIDEO_STATUS, type AdminLecture } from "@academy/shared";
+import { VIDEO_STATUS, type AdminLecture } from "@academy/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -14,6 +14,7 @@ import { PlaybackVideo } from "../player/PlaybackVideo";
 import { AdminStatus } from "./AdminStatus";
 import { DeleteLectureDialog } from "./DeleteLectureDialog";
 import { UploadProgress } from "./UploadProgress";
+import { VideoUploadField } from "./VideoUploadField";
 import "../../app/admin-catalog.css";
 import "../../app/admin-video.css";
 
@@ -38,7 +39,9 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
   const [deleting, setDeleting] = useState<AdminLecture>();
   const [previewId, setPreviewId] = useState<string>();
   const [notice, setNotice] = useState("");
+  const [video, setVideo] = useState<File | null>(null);
   const orderHeading = useRef<HTMLHeadingElement>(null);
+  const uploadForm = useRef<HTMLFormElement>(null);
   const lectures = data?.lectures;
 
   useEffect(() => {
@@ -50,12 +53,18 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
-    const file = (form.elements.namedItem("video") as HTMLInputElement).files?.[0];
-    if (!file) return;
+    if (!video) return;
     const name = String(new FormData(form).get("name"));
 
     setNotice("");
-    void upload(file, name).then((ready) => { if (ready) form.reset(); });
+    void upload(video, name).then(resetAfterUpload);
+  }
+
+  function resetAfterUpload(ready: boolean) {
+    if (ready) {
+      uploadForm.current?.reset();
+      setVideo(null);
+    }
   }
 
   function saveLecture(lecture: AdminLecture, updates: { name?: string; isHidden?: boolean }) {
@@ -92,6 +101,10 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
   const uploading = uploadStatus?.phase === "uploading" || uploadStatus?.phase === "confirming" ? uploadStatus : undefined;
   const uploadProgress = uploading && <UploadProgress progress={uploading.progress}
     label={uploading.phase === "confirming" ? "Confirming upload" : uploading.restarted ? "Uploading again" : "Still uploading"} />;
+  const failed = uploadStatus?.phase === "failed" ? uploadStatus : undefined;
+  const jobInList = lectures?.some((lecture) => lecture.id === uploadStatus?.lectureId);
+  const retry = failed && <button className="button button-secondary" type="button" disabled={busy}
+    onClick={() => void failed.retry().then(resetAfterUpload)}>Retry upload</button>;
 
   return (
     <>
@@ -115,7 +128,6 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
                   ? `Ready · ${formatDuration(lecture.duration)}`
                   : lecture.videoStatus === VIDEO_STATUS.UPLOADED ? "Awaiting upload confirmation" : "Processing"}</span>}
               </p>
-              {uploading?.lectureId === lecture.id && uploadProgress}
             </div>
             <div className="actions">
               {lecture.videoStatus === VIDEO_STATUS.READY && <button className="button button-secondary" type="button"
@@ -161,12 +173,16 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
                 </details>
               </>}
             </div>
-            {lecture.videoStatus === VIDEO_STATUS.UPLOADED && lecture.id !== uploadStatus?.lectureId &&
-              <label className="lecture-recovery">Reselect MP4 for {lecture.name}<input type="file" accept={VIDEO_CONTENT_TYPE} disabled={busy} onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file) void upload(file, lecture.name, lecture.id);
-              }} /></label>}
+            {(lecture.videoStatus === VIDEO_STATUS.UPLOADED || uploading?.lectureId === lecture.id || failed?.lectureId === lecture.id) &&
+              <div className="lecture-recovery">
+                <VideoUploadField label={`Reselect MP4 for ${lecture.name}`} disabled={busy}
+                  name={(uploading?.lectureId === lecture.id || failed?.lectureId === lecture.id) ? uploadStatus?.fileName : undefined}
+                  error={failed?.lectureId === lecture.id ? failed.message : undefined}
+                  actions={failed?.lectureId === lecture.id ? retry : undefined}
+                  onFile={(file) => { void upload(file, lecture.name, lecture.id); }}>
+                  {uploading?.lectureId === lecture.id && uploadProgress}
+                </VideoUploadField>
+              </div>}
             {token && previewId === lecture.id && lecture.videoStatus === VIDEO_STATUS.READY &&
               <section className="admin-lecture-preview" id={`preview-${lecture.id}`} aria-labelledby={`preview-heading-${lecture.id}`}>
                 <h3 id={`preview-heading-${lecture.id}`}>Preview {lecture.name}</h3>
@@ -180,19 +196,18 @@ export function LecturesAdmin({ courseId }: { courseId: string }) {
           {uploading?.phase === "uploading" && uploading.recoverable === false &&
             <p role="status">Keep this tab open. The browser could not save the video locally for recovery.</p>}
           {uploadStatus?.phase === "ready" && <p role="status">{uploadStatus.name} uploaded and ready.</p>}
-          <form className="admin-form" onSubmit={uploadLecture}>
-            {uploadStatus?.phase === "failed" && <div>
-              <p role="alert">{uploadStatus.name}: {uploadStatus.message}</p>
-              <button className="button button-secondary" type="button" disabled={busy} onClick={(event) => {
-                const form = event.currentTarget.form;
-                void uploadStatus.retry().then((ready) => { if (ready) form?.reset(); });
-              }}>Retry upload</button>
-            </div>}
+          <form className="admin-form" ref={uploadForm} onSubmit={uploadLecture}>
             <fieldset disabled={busy}>
               <label>Lecture name<input name="name" required maxLength={150} /></label>
-              <label>MP4 video<input name="video" type="file" accept={VIDEO_CONTENT_TYPE} required /></label>
-              {uploading && !lectures?.some((lecture) => lecture.id === uploading.lectureId) && uploadProgress}
-              <button className="button button-primary" type="submit">{busy ? "Working…" : "Upload lecture"}</button>
+              <VideoUploadField label="MP4 video" disabled={busy}
+                name={video?.name ?? (!jobInList ? (uploading ?? failed)?.fileName : undefined)}
+                status={video && !uploading && !failed ? "Ready to upload" : undefined}
+                error={!jobInList ? failed?.message : undefined}
+                actions={!jobInList ? retry : undefined}
+                onFile={setVideo} onClear={video ? () => setVideo(null) : undefined}>
+                {!jobInList && uploadProgress}
+              </VideoUploadField>
+              <button className="button button-primary" type="submit" disabled={!video}>{busy ? "Working…" : "Upload lecture"}</button>
             </fieldset>
           </form>
         </section>
