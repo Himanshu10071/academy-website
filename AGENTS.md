@@ -65,6 +65,7 @@ Why the backend is separate from Next.js: the payment webhook needs an always-av
 - Refunds: allowed only within **3 days** of payment, and only after **manual admin approval**.
 - A student may buy the same course again after a refund. Each purchase creates a **new enrollment row**.
 - Demo lectures are standalone and free. They belong to no course.
+- Courses, demos, and teachers can be created without images. A course or demo requires an S3 thumbnail upload before publication, and a teacher requires an S3 photo upload before activation. New teachers start inactive.
 - Progress and completion tracking is **not** part of the current scope.
 - Phone number is required before checkout (not before login).
 

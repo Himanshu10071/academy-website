@@ -1,11 +1,15 @@
-import type { AdminCourse, AdminDemo, AdminLecture, AdminTeacher, PublicCourse, PublicDemo, PublicLecture } from "@academy/shared";
+import type { AdminCourse, AdminDemo, AdminLecture, AdminTeacher, CatalogImageKind, PublicCourse, PublicDemo, PublicLecture } from "@academy/shared";
 
 import type { CourseRow, DemoRow, LectureRow, PublicCourseRow, TeacherRow } from "./catalog.repository.ts";
+
+export function catalogImagePath(kind: CatalogImageKind, id: string) {
+  return `/api/v1/catalog-images/${kind}/${id}`;
+}
 
 export function mapAdminTeacher(row: TeacherRow): AdminTeacher {
   return {
     id: row.id, name: row.name, bio: row.bio, photoUrl: row.photo_url,
-    email: row.email, phone: row.phone_number, isActive: row.is_active,
+    email: row.email, phone: row.phone_number, isActive: row.is_active, hasUploadedImage: Boolean(row.photo_key),
   };
 }
 
@@ -17,13 +21,17 @@ function mapCourse(row: Pick<CourseRow, "id" | "name" | "slug" | "description" |
 }
 
 export function mapAdminCourse(row: CourseRow): AdminCourse {
-  return { ...mapCourse(row), teacherId: row.teacher_id, isPublished: row.is_published };
+  return { ...mapCourse(row), teacherId: row.teacher_id, isPublished: row.is_published, hasUploadedImage: Boolean(row.thumbnail_key) };
 }
 
 export function mapPublicCourse(row: PublicCourseRow): PublicCourse {
   return {
     ...mapCourse(row),
-    teacher: { name: row.teacher_name, bio: row.teacher_bio, photoUrl: row.teacher_photo_url },
+    thumbnailUrl: row.thumbnail_key ? catalogImagePath("courses", row.id) : row.thumbnail_url,
+    teacher: {
+      name: row.teacher_name, bio: row.teacher_bio,
+      photoUrl: row.teacher_image_id ? catalogImagePath("teachers", row.teacher_image_id) : row.teacher_photo_url,
+    },
   };
 }
 
@@ -35,10 +43,16 @@ export function mapAdminLecture(row: LectureRow): AdminLecture {
   return { ...mapPublicLecture(row), videoStatus: row.video_status, isHidden: row.is_hidden };
 }
 
-export function mapPublicDemo(row: Pick<DemoRow, "id" | "name" | "description" | "thumbnail_url" | "duration">): PublicDemo {
-  return { id: row.id, name: row.name, description: row.description, thumbnailUrl: row.thumbnail_url, duration: row.duration };
+export function mapPublicDemo(row: Pick<DemoRow, "id" | "name" | "description" | "thumbnail_url" | "thumbnail_key" | "duration">): PublicDemo {
+  return {
+    id: row.id, name: row.name, description: row.description, duration: row.duration,
+    thumbnailUrl: row.thumbnail_key ? catalogImagePath("demos", row.id) : row.thumbnail_url,
+  };
 }
 
 export function mapAdminDemo(row: DemoRow): AdminDemo {
-  return { ...mapPublicDemo(row), isPublished: row.is_published, displayOrder: row.display_order };
+  return {
+    ...mapPublicDemo(row), thumbnailUrl: row.thumbnail_url, isPublished: row.is_published,
+    displayOrder: row.display_order, hasUploadedImage: Boolean(row.thumbnail_key),
+  };
 }

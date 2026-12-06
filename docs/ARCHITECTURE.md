@@ -181,14 +181,16 @@ All routes are under `/api/v1` except the webhook. Names below are the agreed st
 **Admin (login and admin role)**
 - `GET` and `POST /admin/teachers`, `PATCH /admin/teachers/:id`: list, create, edit, and set `isActive`.
 - `GET` and `POST /admin/courses`, `GET` and `PATCH /admin/courses/:id`: list, create, read, and edit. Prices are in paise. Slugs are generated on creation and can be edited.
-- `PATCH /admin/courses/:id/publication`: toggle `isPublished`. Publishing requires a teacher, a description, a thumbnail, and at least one ready, visible lecture.
+- `PATCH /admin/courses/:id/publication`: toggle `isPublished`. Publishing requires a teacher, a description, an S3 thumbnail upload, and at least one ready, visible lecture.
 - `GET /admin/courses/:id/lectures`, `PATCH /admin/lectures/:id`, `PUT /admin/courses/:id/lectures/order`: list, rename or hide, and reorder using the full set of lecture IDs.
 - `DELETE /admin/lectures/:id`: delete the lecture and return the remaining lectures in their new order. The backend locks the course, deletes the row and compacts numbering in one transaction, then deletes the stored video from S3 before committing. An S3 failure rolls back the database changes. If S3 already removed the object before a failed commit, retrying can still finish the database deletion.
 - `POST /admin/lectures/upload-url`: create an uploaded lecture and return a 15-minute S3 MP4 PUT URL and its required headers.
 - `POST /admin/lectures/:id/upload-url`: issue a fresh S3 PUT URL for the existing unconfirmed lecture.
 - `POST /admin/lectures/:id/confirm-upload`: verify the S3 object, save duration in seconds, and set the lecture `ready`.
 - `POST /admin/lectures/:id/preview` returns a temporary signed URL, expiry, and lecture metadata for a ready lecture. The admin lecture list opens an inline player and requests a replacement through this endpoint when the URL expires. Every request checks the current admin role and blocked status. Responses use `Cache-Control: no-store`.
-- `GET /admin/demos`, `POST /admin/demos/upload-url`, `PATCH /admin/demos/:id`, `PATCH /admin/demos/:id/publication`: list, upload an unpublished demo, edit metadata and display order, and toggle publication. Publishing verifies the S3 object.
+- `GET /admin/demos`, `POST /admin/demos/upload-url`, `PATCH /admin/demos/:id`, `PATCH /admin/demos/:id/publication`: list, upload an unpublished demo, edit metadata and display order, and toggle publication. Publishing requires an uploaded thumbnail and verifies the video object.
+- `GET|PUT|DELETE /admin/catalog-images/:kind/:id`: admin preview, replacement, and removal for courses, demos, and teachers. The backend accepts JPEG, PNG, and WebP up to 2 MiB. Image updates and publication or activation serialize on the record lock. Unpublish or deactivate the record before removing its image.
+- `GET /catalog-images/:kind/:id`: redirects to a fresh temporary S3 URL for a published course or demo, or an active teacher. Existing external URLs are display fallbacks while the record has no S3 key.
 - `GET /admin/payments` accepts `page` and `pageSize` and returns payments newest first. `GET /admin/refund-requests` accepts a refund `status` filter and returns requests oldest first.
 - `POST /admin/refund-requests/:id/approve` claims a requested or failed refund before calling Razorpay. Pending provider responses remain approved. `POST /admin/refund-requests/:id/reject` requires `adminNote` and only accepts requested refunds.
 

@@ -3,6 +3,8 @@ import { ERROR_CODE } from "@academy/shared";
 import { env } from "../../config/env.ts";
 import { AppError } from "../../lib/errors.ts";
 import { getPlaybackUrl } from "../../lib/video-signer.ts";
+import { signCatalogImage } from "../../lib/catalog-image-storage.ts";
+import { catalogImagePath } from "../catalog/catalog.mapper.ts";
 import { decideLectureAccess } from "./access.ts";
 import { mapDemoPlayback, mapLecturePlayback, mapOwnedCourse } from "./playback.mapper.ts";
 import { findLectureAccess, findLecturePreview, findPublishedDemo, listPaidCourses } from "./playback.repository.ts";
@@ -59,5 +61,12 @@ export async function playDemo(id: string) {
 }
 
 export async function listEnrollments(userId: string) {
-  return (await listPaidCourses(userId)).map(mapOwnedCourse);
+  return Promise.all((await listPaidCourses(userId)).map(async (row) => {
+    const course = mapOwnedCourse(row);
+    if (row.thumbnail_key) {
+      course.thumbnailUrl = row.is_published ? catalogImagePath("courses", row.id)
+        : await signCatalogImage(row.thumbnail_key).catch(() => null);
+    }
+    return course;
+  }));
 }

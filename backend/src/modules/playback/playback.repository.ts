@@ -67,6 +67,8 @@ export type OwnedCourseRow = {
   name: string;
   slug: string;
   thumbnail_url: string | null;
+  thumbnail_key: string | null;
+  is_published: boolean;
   teacher_name: string;
   lecture_count: number;
   payment_id: string | null;
@@ -76,7 +78,7 @@ export type OwnedCourseRow = {
 
 export async function listPaidCourses(userId: string) {
   const { rows } = await database.query<OwnedCourseRow>(
-    `SELECT c.id, c.name, c.slug, c.thumbnail_url, t.name AS teacher_name, c.lecture_count,
+    `SELECT c.id, c.name, c.slug, c.thumbnail_url, c.thumbnail_key, c.is_published, t.name AS teacher_name, c.lecture_count,
             p.id AS payment_id, p.refund_eligible_until,
             EXISTS (
               SELECT 1 FROM public.refund_requests r WHERE r.payment_id = p.id AND r.status = ANY($4::text[])

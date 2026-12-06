@@ -5,14 +5,17 @@ import { database } from "../../lib/db.ts";
 
 export type TeacherRow = {
   id: string; name: string; bio: string | null; photo_url: string | null;
+  photo_key: string | null;
   email: string | null; phone_number: string | null; is_active: boolean;
 };
 export type CourseRow = {
   id: string; name: string; slug: string; description: string; thumbnail_url: string | null;
+  thumbnail_key: string | null;
   price: number; teacher_id: string; is_published: boolean; lecture_count: number;
 };
 export type PublicCourseRow = Omit<CourseRow, "teacher_id" | "is_published"> & {
   teacher_name: string; teacher_bio: string | null; teacher_photo_url: string | null;
+  teacher_image_id: string | null;
 };
 export type LectureRow = {
   id: string; lecture_name: string; lecture_number: number; duration: number | null;
@@ -20,28 +23,28 @@ export type LectureRow = {
 };
 export type DemoRow = {
   id: string; name: string; description: string | null; thumbnail_url: string | null;
+  thumbnail_key: string | null;
   duration: number | null; is_published: boolean; display_order: number;
 };
 
 export async function listTeachers() {
   const { rows } = await database.query<TeacherRow>(
-    "SELECT id, name, bio, photo_url, email, phone_number, is_active FROM public.teachers ORDER BY name, id",
+    "SELECT * FROM public.teachers ORDER BY name, id",
   );
   return rows;
 }
 
 export async function insertTeacher(input: TeacherInput) {
   const { rows } = await database.query<TeacherRow>(
-    `INSERT INTO public.teachers (name, bio, photo_url, email, phone_number)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, name, bio, photo_url, email, phone_number, is_active`,
+    `INSERT INTO public.teachers (name, bio, photo_url, email, phone_number, is_active)
+     VALUES ($1, $2, $3, $4, $5, false) RETURNING *`,
     [input.name, input.bio, input.photoUrl, input.email, input.phone],
   );
   return rows[0];
 }
 
-export async function updateTeacher(id: string, input: UpdateTeacher) {
-  const { rows } = await database.query<TeacherRow>(
+export async function updateTeacher(client: PoolClient, id: string, input: UpdateTeacher) {
+  const { rows } = await client.query<TeacherRow>(
     `UPDATE public.teachers SET
        name = COALESCE($2::jsonb ->> 'name', name),
        bio = CASE WHEN $2::jsonb ? 'bio' THEN $2::jsonb ->> 'bio' ELSE bio END,
@@ -49,7 +52,7 @@ export async function updateTeacher(id: string, input: UpdateTeacher) {
        email = CASE WHEN $2::jsonb ? 'email' THEN $2::jsonb ->> 'email' ELSE email END,
        phone_number = CASE WHEN $2::jsonb ? 'phone' THEN $2::jsonb ->> 'phone' ELSE phone_number END,
        is_active = COALESCE(($2::jsonb ->> 'isActive')::boolean, is_active)
-     WHERE id = $1 RETURNING id, name, bio, photo_url, email, phone_number, is_active`,
+     WHERE id = $1 RETURNING *`,
     [id, input],
   );
   return rows[0];
@@ -172,16 +175,15 @@ export async function updateDemo(id: string, input: UpdateDemo) {
        description = CASE WHEN $2::jsonb ? 'description' THEN $2::jsonb ->> 'description' ELSE description END,
        thumbnail_url = CASE WHEN $2::jsonb ? 'thumbnailUrl' THEN $2::jsonb ->> 'thumbnailUrl' ELSE thumbnail_url END,
        display_order = COALESCE(($2::jsonb ->> 'displayOrder')::integer, display_order)
-     WHERE id = $1 RETURNING id, name, description, thumbnail_url, duration, is_published, display_order`,
+     WHERE id = $1 RETURNING *`,
     [id, input],
   );
   return rows[0];
 }
 
-export async function setDemoPublication(id: string, published: boolean) {
-  const { rows } = await database.query<DemoRow>(
-    `UPDATE public.demo_lectures SET is_published = $2 WHERE id = $1
-     RETURNING id, name, description, thumbnail_url, duration, is_published, display_order`,
+export async function setDemoPublication(client: PoolClient, id: string, published: boolean) {
+  const { rows } = await client.query<DemoRow>(
+    `UPDATE public.demo_lectures SET is_published = $2 WHERE id = $1 RETURNING *`,
     [id, published],
   );
   return rows[0];
@@ -189,8 +191,9 @@ export async function setDemoPublication(id: string, published: boolean) {
 
 export async function listPublicCourses() {
   const { rows } = await database.query<PublicCourseRow>(
-    `SELECT c.id, c.name, c.slug, c.description, c.thumbnail_url, c.price, c.lecture_count,
-            t.name AS teacher_name, t.bio AS teacher_bio, t.photo_url AS teacher_photo_url
+    `SELECT c.id, c.name, c.slug, c.description, c.thumbnail_url, c.thumbnail_key, c.price, c.lecture_count,
+            t.name AS teacher_name, t.bio AS teacher_bio, t.photo_url AS teacher_photo_url,
+            CASE WHEN t.is_active AND t.photo_key IS NOT NULL THEN t.id END AS teacher_image_id
      FROM public.courses c JOIN public.teachers t ON c.teacher_id = t.id
      WHERE c.is_published ORDER BY c.created_at DESC, c.id`,
   );
@@ -201,8 +204,9 @@ type PublicLectureRow = Pick<LectureRow, "id" | "lecture_name" | "lecture_number
 
 export async function findPublicCourse(slug: string) {
   const { rows } = await database.query<PublicCourseRow & { lectures: PublicLectureRow[] }>(
-    `SELECT c.id, c.name, c.slug, c.description, c.thumbnail_url, c.price, c.lecture_count,
+    `SELECT c.id, c.name, c.slug, c.description, c.thumbnail_url, c.thumbnail_key, c.price, c.lecture_count,
             t.name AS teacher_name, t.bio AS teacher_bio, t.photo_url AS teacher_photo_url,
+            CASE WHEN t.is_active AND t.photo_key IS NOT NULL THEN t.id END AS teacher_image_id,
             ARRAY(SELECT json_build_object('id', l.id, 'lecture_name', l.lecture_name,
               'lecture_number', l.lecture_number, 'duration', l.duration)
               FROM public.lectures l WHERE l.course_id = c.id AND l.video_status = $2 AND NOT l.is_hidden
@@ -215,8 +219,8 @@ export async function findPublicCourse(slug: string) {
 }
 
 export async function listPublicDemos() {
-  const { rows } = await database.query<Pick<DemoRow, "id" | "name" | "description" | "thumbnail_url" | "duration">>(
-    `SELECT id, name, description, thumbnail_url, duration
+  const { rows } = await database.query<Pick<DemoRow, "id" | "name" | "description" | "thumbnail_url" | "thumbnail_key" | "duration">>(
+    `SELECT id, name, description, thumbnail_url, thumbnail_key, duration
      FROM public.demo_lectures WHERE is_published ORDER BY display_order, id`,
   );
   return rows;

@@ -20,6 +20,10 @@ vi.mock("../../src/config/env.ts", () => ({ env: {
   DATABASE_URL: testDatabaseUrl ?? "postgresql://test@127.0.0.1:1/unused?sslmode=disable",
 } }));
 vi.mock("../../src/lib/supabase-auth.ts", () => ({ verifyAccessToken }));
+vi.mock("../../src/lib/catalog-image-storage.ts", () => ({
+  storeCatalogImage: vi.fn(), discardCatalogImage: vi.fn(),
+  signCatalogImage: vi.fn(async () => "https://example.test/signed-image"),
+}));
 vi.mock("../../src/lib/s3.ts", () => ({
   signVideoUpload, videoObjectExists, deleteLectureVideo,
   uploadHeaders: { "Content-Type": "video/mp4", "If-None-Match": "*" },
@@ -40,14 +44,15 @@ function asAdmin(test: request.Test) {
   return test.set("Authorization", "Bearer catalog-admin");
 }
 
-async function addCourse(fields: { description?: string; thumbnail?: string | null; published?: boolean } = {}) {
+async function addCourse(fields: { description?: string; uploadedImage?: boolean; published?: boolean } = {}) {
   const id = randomUUID();
   const slug = `test-${id}`;
   courseIds.push(id);
   await database.query(
-    `INSERT INTO public.courses (id, name, slug, description, thumbnail_url, price, teacher_id, is_published)
-     VALUES ($1, 'Sample course', $2, $3, $4, 29900, $5, $6)`,
-    [id, slug, fields.description ?? "Description", fields.thumbnail === undefined ? "https://example.test/cover.jpg" : fields.thumbnail, teacherId, fields.published ?? false],
+    `INSERT INTO public.courses (id, name, slug, description, thumbnail_url, price, teacher_id, is_published, thumbnail_key)
+     VALUES ($1, 'Sample course', $2, $3, $4, 29900, $5, $6, $7)`,
+    [id, slug, fields.description ?? "Description", "https://example.test/cover.jpg", teacherId, fields.published ?? false,
+      fields.uploadedImage === false ? null : `catalog-images/courses/${id}/fixture`],
   );
   return { id, slug };
 }
@@ -134,6 +139,10 @@ describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
     const missing = await asAdmin(request(app).patch(`${admin}/demos/${demo.body.id}/publication`)).send({ isPublished: true });
     expect(missing.body.error.code).toBe(ERROR_CODE.UPLOAD_NOT_FOUND);
     videoObjectExists.mockResolvedValueOnce(true);
+    expect((await asAdmin(request(app).patch(`${admin}/demos/${demo.body.id}/publication`)).send({ isPublished: true })).status).toBe(409);
+    await database.query("UPDATE public.demo_lectures SET thumbnail_key = $2 WHERE id = $1",
+      [demo.body.id, `catalog-images/demos/${demo.body.id}/fixture`]);
+    videoObjectExists.mockResolvedValueOnce(true);
     expect((await asAdmin(request(app).patch(`${admin}/demos/${demo.body.id}/publication`)).send({ isPublished: true })).status).toBe(200);
 
     const list = await request(app).get(`${prefix}/courses`);
@@ -152,20 +161,45 @@ describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
     expect(detail.body.teacher).toEqual({ name: "Sample teacher", bio: "Teacher biography", photoUrl: null });
     expect(detail.body.lectures).toEqual([{ id: ready.id, lectureNumber: 1, name: "Public lecture", duration: 90 }]);
     expect(demos.body).toContainEqual({
-      id: demo.body.id, name: "Sample demo", description: null, thumbnailUrl: null, duration: 45,
+      id: demo.body.id, name: "Sample demo", description: null,
+      thumbnailUrl: `${prefix}/catalog-images/demos/${demo.body.id}`, duration: 45,
     });
   });
 
   it.each(["description", "thumbnail", "ready lecture"])("rejects publishing without %s", async (missing) => {
     const course = await addCourse({
       description: missing === "description" ? "" : undefined,
-      thumbnail: missing === "thumbnail" ? null : undefined,
+      uploadedImage: missing !== "thumbnail",
     });
     if (missing !== "ready lecture") await addLecture(course.id, "Ready", 1, VIDEO_STATUS.READY);
     else await addLecture(course.id, "Hidden", 1, VIDEO_STATUS.READY, true);
     const response = await asAdmin(request(app).patch(`${admin}/courses/${course.id}/publication`)).send({ isPublished: true });
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe(ERROR_CODE.COURSE_NOT_PUBLISHABLE);
+  });
+
+  it("requires an uploaded teacher photo and protects active images from removal", async () => {
+    const created = await asAdmin(request(app).post(`${admin}/teachers`))
+      .send({ name: "Image test teacher", photoUrl: "https://example.test/legacy.png" });
+    expect(created.body).toMatchObject({ isActive: false, hasUploadedImage: false });
+    const id: string = created.body.id;
+    extraTeachers.push(id);
+    const edit = `${admin}/teachers/${id}`;
+    const image = `${admin}/catalog-images/teachers/${id}`;
+    const publicImage = `${prefix}/catalog-images/teachers/${id}`;
+    expect((await asAdmin(request(app).patch(edit)).send({ isActive: true })).status).toBe(409);
+    expect((await request(app).put(image)).status).toBe(401);
+    expect((await asAdmin(request(app).put(image)).type("image/png").send(Buffer.from("invalid"))).status).toBe(400);
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aVrEAAAAASUVORK5CYII=", "base64");
+    expect((await asAdmin(request(app).put(image)).type("image/png").send(png)).status).toBe(204);
+    expect((await request(app).get(publicImage)).status).toBe(404);
+    const activated = await asAdmin(request(app).patch(edit)).send({ isActive: true });
+    expect(activated.body).toMatchObject({ isActive: true, hasUploadedImage: true, photoUrl: null });
+    expect((await request(app).get(publicImage)).headers.location).toBe("https://example.test/signed-image");
+    expect((await asAdmin(request(app).delete(image))).status).toBe(409);
+    expect((await asAdmin(request(app).patch(edit)).send({ isActive: false })).status).toBe(200);
+    expect((await asAdmin(request(app).delete(image))).status).toBe(204);
+    expect((await asAdmin(request(app).patch(edit)).send({ isActive: true })).status).toBe(409);
   });
 
   it("validates upload type, checks S3, then confirms the lecture and publishes the course", async () => {

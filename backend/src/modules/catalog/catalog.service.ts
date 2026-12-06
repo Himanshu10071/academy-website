@@ -8,6 +8,7 @@ import type { PoolClient } from "pg";
 import { withTransaction } from "../../lib/db.ts";
 import { AppError } from "../../lib/errors.ts";
 import { deleteLectureVideo, videoObjectExists } from "../../lib/s3.ts";
+import { findCatalogImage } from "./catalog-image.repository.ts";
 import {
   mapAdminCourse, mapAdminDemo, mapAdminLecture, mapAdminTeacher, mapPublicCourse, mapPublicDemo, mapPublicLecture,
 } from "./catalog.mapper.ts";
@@ -31,7 +32,13 @@ export async function createTeacher(input: TeacherInput) {
 }
 
 export async function updateTeacher(id: string, input: UpdateTeacher) {
-  return mapAdminTeacher(requireRow(await repository.updateTeacher(id, input), "Teacher"));
+  return withTransaction(async (client) => {
+    const photo = requireRow(await findCatalogImage("teachers", id, client), "Teacher");
+    if (input.isActive && !photo.key) {
+      throw new AppError(409, ERROR_CODE.CONFLICT, "Upload a teacher photo before activating.");
+    }
+    return mapAdminTeacher(requireRow(await repository.updateTeacher(client, id, input), "Teacher"));
+  });
 }
 
 export async function listAdminCourses() {
@@ -82,9 +89,9 @@ export async function updateCourse(id: string, input: UpdateCourse) {
 export async function publishCourse(id: string, publish: boolean) {
   return withTransaction(async (client) => {
     const course = await requireLockedCourse(client, id);
-    if (publish && (!course.teacher_id || !course.description.trim() || !course.thumbnail_url?.trim()
+    if (publish && (!course.teacher_id || !course.description.trim() || !course.thumbnail_key
       || !await repository.hasVisibleReadyLecture(client, id))) {
-      throw new AppError(409, ERROR_CODE.COURSE_NOT_PUBLISHABLE, "Add a teacher, description, thumbnail, and at least one ready, visible lecture.");
+      throw new AppError(409, ERROR_CODE.COURSE_NOT_PUBLISHABLE, "Assign a teacher, save a description, upload a thumbnail, and add a ready, visible lecture before publishing.");
     }
     return mapAdminCourse(await repository.setCoursePublication(client, id, publish));
   });
@@ -142,7 +149,13 @@ export async function publishDemo(id: string, publish: boolean) {
     const key = requireRow(await repository.findDemoVideoKey(id), "Demo");
     if (!await videoObjectExists(key)) throw new AppError(409, ERROR_CODE.UPLOAD_NOT_FOUND, "Upload the demo video before publishing.");
   }
-  return mapAdminDemo(requireRow(await repository.setDemoPublication(id, publish), "Demo"));
+  return withTransaction(async (client) => {
+    const image = requireRow(await findCatalogImage("demos", id, client), "Demo");
+    if (publish && !image.key) {
+      throw new AppError(409, ERROR_CODE.CONFLICT, "Upload a demo thumbnail before publishing.");
+    }
+    return mapAdminDemo(requireRow(await repository.setDemoPublication(client, id, publish), "Demo"));
+  });
 }
 
 export async function listPublicCourses() {

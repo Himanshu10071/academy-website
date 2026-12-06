@@ -9,6 +9,7 @@ The profile API exposes `user_name` as `name` and `phone_number` as `phone`. New
 - Courses require a teacher. The API expresses `courses.price` as `pricePaise`. The lecture count trigger counts ready, visible lectures.
 - Lecture uploads append a row to the course. The reorder endpoint uses the deferrable `lectures_course_number_key` constraint to update numbers within one transaction.
 - Demo uploads create unpublished rows with duration in seconds. Public demos are ordered by `display_order`. Video keys are internal to the backend.
+- Courses and demos store nullable S3 `thumbnail_key` values. Teachers store a nullable S3 `photo_key` and default to inactive. The original URL columns are retained for legacy display. Only S3 keys satisfy the publication and activation checks.
 
 ## Playback
 

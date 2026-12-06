@@ -34,6 +34,8 @@ In the bucket's CORS settings, allow `PUT` from the app's frontend origin (for e
 
 Playback uses short-lived S3 GET URLs until CloudFront is configured. The backend AWS identity needs `s3:GetObject` for the lecture and demo objects. Set `SIGNED_URL_TTL_SECONDS` in the backend if you need a shorter expiry for testing. The default is 900 seconds. Keep the bucket private.
 
+Apply the catalog images migration before deploying this feature. Grant the backend AWS identity `s3:PutObject`, `s3:GetObject`, and `s3:DeleteObject` on `catalog-images/*`. Admins can upload JPEG, PNG, and WebP images up to 2 MiB from the course, demo, and teacher editors. Drafts can be saved before uploading. An S3 upload is required before publication or teacher activation. Existing image URLs can still display until replaced.
+
 For integration tests, point `DATABASE_URL_TEST` to a separate PostgreSQL database with `test` as a segment in its name and all migrations applied. The tests use dedicated fixtures and mock external services. Never set this to the application database.
 
 If PostgreSQL reports `SELF_SIGNED_CERT_IN_CHAIN`, download the Supabase root certificate from **Database Settings → SSL Configuration**. In `DATABASE_URL`, set `sslmode=verify-full` and `sslrootcert` to the URL-encoded certificate path. Resolve relative paths from the backend working directory. [Supabase SSL guide](https://supabase.com/docs/guides/platform/ssl-enforcement)
