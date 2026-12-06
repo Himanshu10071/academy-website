@@ -35,7 +35,7 @@ export function UploadField({ label, accept, kind, name, status, preview, disabl
         if (event.currentTarget.files?.length) onSelect(event.currentTarget.files);
         event.currentTarget.value = "";
       }} />
-    <div className="upload-field-box" data-dragging={dragging} data-filled={Boolean(name)}
+    <div className="upload-field-box" data-kind={kind} data-dragging={dragging} data-filled={Boolean(name)}
       onDragOver={(event) => {
         event.preventDefault();
         const blocked = disabled || input.current?.matches(":disabled");
@@ -63,7 +63,7 @@ export function UploadField({ label, accept, kind, name, status, preview, disabl
           <button className="button button-secondary" type="button" disabled={disabled} onClick={browse}>
             {onClear ? "Change" : "Replace"}
           </button>
-          {onClear && <button className="button button-quiet" type="button" disabled={disabled} onClick={onClear}>Clear</button>}
+          {onClear && <button className="button button-quiet upload-file-clear" type="button" disabled={disabled} onClick={onClear}>Clear</button>}
           {actions}
         </div>}
       </> : <button type="button" className="upload-file-browse" disabled={disabled}

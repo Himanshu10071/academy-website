@@ -57,6 +57,35 @@
   .upload-file-actions { grid-column: 2; grid-row: 1; }
   .upload-field-box > :is(.upload-progress, .upload-field-error) { grid-column: 1 / -1; }
 }
+.upload-field-box[data-kind="image"][data-filled="true"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(44%, 10rem));
+  align-items: center;
+  column-gap: .75rem;
+}
+.upload-field-box[data-kind="image"] .upload-file-row {
+  display: grid;
+  gap: .45rem;
+}
+.upload-field-box[data-kind="image"] .upload-file-preview {
+  position: relative;
+  width: clamp(6rem, 42cqi, 8rem);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: .6rem;
+}
+.catalog-image-upload[data-photo="true"] .upload-file-preview { aspect-ratio: 1; }
+.upload-field-box[data-kind="image"] .upload-file-preview img { position: absolute; inset: 0; }
+.upload-field-box[data-kind="image"] .upload-file-actions {
+  grid-area: 1 / 2;
+  flex-direction: column;
+  align-items: stretch;
+  justify-self: end;
+  max-width: 100%;
+}
+.upload-field-box[data-kind="image"] .upload-file-actions .button { text-align: center; }
+.upload-field-box[data-kind="image"] :is(.upload-file-clear, .upload-file-remove) { color: var(--danger); }
+.upload-field-box[data-kind="image"] > .upload-field-error { grid-column: 1 / -1; }
 @media (prefers-reduced-motion: reduce) {
   .upload-field-box { transition: none; }
 }

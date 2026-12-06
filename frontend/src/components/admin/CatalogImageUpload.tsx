@@ -81,7 +81,7 @@ export function CatalogImageUpload({ kind, record, file, saving, uploadError, on
 
   const imageUrl = file ? (preview?.file === file ? preview.url : null) : hasImage ? saved : null;
   const clear = () => { onFile(null); setError(""); setNotice(""); };
-  return <div className="full-field">
+  return <div className="full-field catalog-image-upload" data-photo={kind === "teachers"}>
     <UploadField label={label} kind="image" accept={CATALOG_IMAGE_TYPES.join(",")}
       name={file?.name ?? (hasImage ? "Current image" : undefined)}
       status={file ? saving ? "Saving image…" : uploadError ? "Upload failed" : "Ready to save" : undefined}
@@ -96,7 +96,7 @@ export function CatalogImageUpload({ kind, record, file, saving, uploadError, on
       actions={file && uploadError ?
         <button className="button button-secondary" type="submit" disabled={busy || saving}>Retry image upload</button>
         : !file && hasImage && !record?.visible ?
-        <button className="button button-quiet" type="button" disabled={busy || saving}
+        <button className="button button-quiet upload-file-remove" type="button" disabled={busy || saving}
           onClick={() => void removeImage()}>{busy ? "Removing…" : "Remove image"}</button> : undefined}
     />
     {notice && <p role="status">{notice}</p>}
