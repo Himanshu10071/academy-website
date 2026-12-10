@@ -27,7 +27,7 @@ A website for a coaching academy that sells **recorded video courses**. Students
 
 Supabase project settings (decided): **Data API disabled**, automatic API grants for new tables **off**, automatic Row Level Security on new tables **on**. Supabase is used for two things only: the Postgres database (reached directly) and Google sign-in (Supabase Auth).
 
-Hosting is not final. Proposed: frontend on Vercel, backend on Railway or Render, AWS only for S3 and CloudFront.
+The frontend is hosted on Vercel and the backend on AWS EC2 in Seoul. The [backend deployment runbook](docs/backend-deployment.md) documents the GitHub Actions and AWS Systems Manager pipeline.
 
 Why the backend is separate from Next.js: the payment webhook needs an always-available endpoint, and signed URL generation and future background work do not fit serverless well.
 
@@ -193,7 +193,6 @@ Status: initial schema, authentication and profile completion, admin catalog and
 
 The approved visual system and phased redesign are documented in [DESIGN.md](DESIGN.md).
 
-- Final hosting providers.
 - Whether demo lecture videos use signed URLs or a public CloudFront path.
 - Whether partial refunds are ever needed.
 - Whether to add email and password login later.

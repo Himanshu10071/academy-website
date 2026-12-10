@@ -1,0 +1,168 @@
+name: Backend CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &backend_paths
+      - 'backend/**'
+      - 'shared/**'
+      - 'supabase/migrations/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'frontend/package.json'
+      - '.npmrc'
+      - 'scripts/deploy-backend.sh'
+      - '.github/workflows/backend-ci-cd.yml'
+  push:
+    branches: [main]
+    paths: *backend_paths
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ci:
+    name: Backend checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: academy_test
+          POSTGRES_PASSWORD: academy_ci
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd="pg_isready -U postgres -d academy_test"
+          --health-interval=5s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install backend and shared dependencies
+        run: npm ci --workspace=@academy/backend --workspace=@academy/shared --include=dev --no-audit --no-fund
+      - name: Build shared and type-check backend
+        run: |
+          npm run build:shared
+          npm run typecheck --workspace=@academy/backend
+      - name: Initialize disposable test database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          db() { docker exec -i "$POSTGRES_CONTAINER" psql -X -v ON_ERROR_STOP=1 -U postgres -d academy_test "$@"; }
+          db <<'SQL'
+          CREATE SCHEMA auth;
+          CREATE TABLE auth.users (
+            id uuid PRIMARY KEY,
+            email text NOT NULL,
+            raw_user_meta_data jsonb DEFAULT '{}'::jsonb
+          );
+          SQL
+          # The original, unnumbered schema predates the dated migrations.
+          db --single-transaction < supabase/migrations/initial_schema.sql
+          for migration in supabase/migrations/[0-9]*.sql; do
+            db --single-transaction < "$migration"
+          done
+      - name: Run existing backend tests
+        env:
+          # Local to this runner. The tests mock Supabase Auth, S3 and Razorpay.
+          DATABASE_URL_TEST: postgresql://postgres:academy_ci@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/academy_test?sslmode=disable
+        run: npm test --workspace=@academy/backend
+      - name: Validate production build and deployment syntax
+        run: |
+          NODE_ENV=production npm run build --workspace=@academy/backend
+          bash -n scripts/deploy-backend.sh
+
+  deploy:
+    name: Deploy backend to EC2
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Himanshu10071/academy-website'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    permissions:
+      id-token: write
+    concurrency:
+      group: academy-backend-production
+      cancel-in-progress: false
+    env:
+      INSTANCE_ID: ${{ vars.BACKEND_EC2_INSTANCE_ID }}
+      AWS_MAX_ATTEMPTS: '2'
+      AWS_PAGER: ''
+    steps:
+      - name: Assume deployment role via OIDC
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.BACKEND_AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.BACKEND_AWS_REGION }}
+          role-session-name: academy-backend-${{ github.run_id }}
+          allowed-account-ids: '886993844306'
+      - name: Deploy CI-validated commit and wait for SSM
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ && "$INSTANCE_ID" =~ ^i-[0-9a-f]{17}$ ]] || {
+            echo 'Invalid commit SHA or missing BACKEND_EC2_INSTANCE_ID.' >&2
+            exit 1
+          }
+
+          # Load the script from the checked commit, including on its first deployment.
+          remote_command=$(cat <<'SSM'
+          exec /usr/bin/sudo -H -u ubuntu -- /bin/bash -s -- '__SHA__' <<'DEPLOY'
+          set -euo pipefail
+          cd /home/ubuntu
+          sha=$1
+          source_repo=/home/ubuntu/.academy-backend/legacy
+          [[ -d "$source_repo/.git" ]] || source_repo=/home/ubuntu/academy-website
+          if ! GIT_TERMINAL_PROMPT=0 timeout --kill-after=5 120 git -C "$source_repo" fetch --quiet origin \
+            +refs/heads/main:refs/remotes/origin/main >/dev/null 2>&1; then
+            echo 'Unable to fetch origin/main on EC2. Check the source clone and its GitHub access.' >&2
+            exit 1
+          fi
+          git -C "$source_repo" merge-base --is-ancestor "$sha" refs/remotes/origin/main
+          deploy_script=$(mktemp)
+          trap 'rm -f -- "$deploy_script"' EXIT
+          git -C "$source_repo" show "$sha:scripts/deploy-backend.sh" > "$deploy_script"
+          bash "$deploy_script" "$sha"
+          DEPLOY
+          SSM
+          )
+          remote_command=${remote_command/__SHA__/$GITHUB_SHA}
+          parameters=$(jq -cn --arg command "$remote_command" \
+            '{commands: [$command], executionTimeout: ["1500"]}')
+
+          command_id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript --timeout-seconds 120 \
+            --comment "Academy backend $GITHUB_SHA" --parameters "$parameters" \
+            --query 'Command.CommandId' --output text --cli-connect-timeout 5 --cli-read-timeout 20)
+          [[ "$command_id" =~ ^[0-9a-f-]{36}$ ]]
+          echo "SSM command $command_id for $GITHUB_SHA"
+
+          deadline=$((SECONDS + 1680))
+          while (( SECONDS < deadline )); do
+            if invocation=$(aws ssm get-command-invocation --command-id "$command_id" \
+              --instance-id "$INSTANCE_ID" --output json --cli-connect-timeout 5 --cli-read-timeout 10 2>&1); then
+              status=$(jq -r '.Status' <<<"$invocation")
+              case "$status" in
+                Pending|InProgress|Delayed|Cancelling) ;;
+                *)
+                  jq -r '"SSM result: \(.StatusDetails) (exit \(.ResponseCode))", .StandardOutputContent, .StandardErrorContent' <<<"$invocation"
+                  [[ "$status" == Success ]] && jq -e '.ResponseCode == 0' <<<"$invocation" >/dev/null
+                  exit $?
+                  ;;
+              esac
+            elif [[ "$invocation" != *InvocationDoesNotExist* && "$invocation" != *Throttling* ]]; then
+              echo "Could not read SSM command $command_id: $invocation" >&2
+              exit 1
+            fi
+            sleep 5
+          done
+          echo "Timed out waiting for $command_id. Check its final status in Systems Manager before retrying." >&2
+          exit 1
