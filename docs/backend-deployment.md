@@ -18,7 +18,15 @@ Set these repository variables in **Settings → Secrets and variables → Actio
 
 - Confirm the role trusts GitHub OIDC with the audience `sts.amazonaws.com` and the exact subject `repo:Himanshu10071/academy-website:ref:refs/heads/main`. Keep `main` protected and require review of changes to the workflow and deployment script. The deploy job uses a branch-based OIDC subject. Adding a GitHub environment to the job would change that subject and require a matching trust policy.
 - Confirm the role allows `ssm:SendCommand` against the AWS-owned `AWS-RunShellScript` document and this EC2 instance, and `ssm:GetCommandInvocation` for polling. `AWS-RunShellScript` runs the wrapper with elevated privileges on the instance. The wrapper drops to `ubuntu` before fetching or executing repository code.
-- Confirm the instance is online in Systems Manager, with its current instance profile and SSM Agent. Keep inbound SSH and port 4000 closed. Production database, AWS application, and Razorpay credentials stay on EC2.
+- Confirm the instance is online in Systems Manager, with its instance profile and SSM Agent. Keep inbound SSH and port 4000 closed. Production database and Razorpay credentials stay on EC2.
+
+## S3 credentials on EC2
+
+Keep `AWS_REGION` and `S3_BUCKET` in the backend `.env`. Add the existing scoped S3 permissions to the role attached to the EC2 instance profile and keep its SSM permissions. The GitHub deployment role only handles deployment. The SDK gets temporary S3 credentials from EC2 instance metadata. [AWS SDK credential chain](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html)
+
+After the new backend is deployed, remove `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and any `AWS_SESSION_TOKEN` from the EC2 backend `.env` and from any saved PM2 or systemd environment that supplies them. Check that the runtime has no AWS profile overriding the instance profile and that IMDSv2 is reachable. Restart PM2, verify an admin upload and playback against an authorized course using a test object, and save the verified PM2 configuration. The database health endpoint alone cannot verify S3. Local developers can keep their existing environment credentials. CI uses test credentials and loopback fixtures.
+
+An older release that requires static AWS credentials needs them restored before rollback. Keep that in mind while you verify the role-backed release and before retiring the old keys.
 - If branch protection requires the `Backend checks` status on *all* pull requests, account for GitHub leaving path-filtered checks pending when a workflow is skipped. This workflow runs on backend-relevant changes.
 
 ## First deployment

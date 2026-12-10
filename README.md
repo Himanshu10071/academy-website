@@ -28,7 +28,9 @@ Run `npm test --workspace=backend` for authentication and transaction tests.
 
 ## Configure catalog uploads
 
-Set `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `S3_BUCKET` in the backend environment. Use a private bucket with S3 Block Public Access enabled. Let the backend principal put and inspect objects under `lectures/` and `demos/`. Grant `s3:ListBucket` on this bucket so a missing object returns `404` during confirmation. [AWS HeadObject permissions](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)
+Set `AWS_REGION` and `S3_BUCKET` in the backend environment. The AWS SDK uses its default credential chain. Local development can still use `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, with `AWS_SESSION_TOKEN` for temporary credentials. Production uses the EC2 instance profile. [AWS SDK credentials](https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/setting-credentials-node.html)
+
+Use a private bucket with S3 Block Public Access enabled. Let the backend principal put and inspect objects under `lectures/` and `demos/`. Grant `s3:ListBucket` on this bucket so a missing object returns `404` during confirmation. [AWS HeadObject permissions](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)
 
 In the bucket's CORS settings, allow `PUT` from the app's frontend origin (for example, `http://localhost:3000`) with the `Content-Type` and `If-None-Match` headers. Sign in with an admin account and open **Manage catalog** to upload videos.
 

@@ -295,7 +295,7 @@ Backend variables:
 - App: `NODE_ENV`, `PORT`, `FRONTEND_URL` (for CORS)
 - Database: `DATABASE_URL`, `DATABASE_POOL_MAX`
 - Supabase Auth (token verification only): `SUPABASE_URL`, `SUPABASE_ANON_KEY`
-- AWS: `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET`
+- AWS: `AWS_REGION` and `S3_BUCKET` are required. The SDK default credential chain uses the EC2 instance profile in production and supports `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, and `AWS_SESSION_TOKEN` for local development.
 - Playback: `SIGNED_URL_TTL_SECONDS` (900 by default, 900 maximum).
 - CloudFront (planned): `CLOUDFRONT_DOMAIN`, `CLOUDFRONT_KEY_PAIR_ID`, `CLOUDFRONT_PRIVATE_KEY`.
 - Razorpay webhook: `RAZORPAY_WEBHOOK_SECRET`
@@ -308,7 +308,7 @@ Frontend variables are `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_
 
 Secret hygiene:
 - The database connection string, AWS keys, CloudFront private key, Razorpay secret, and webhook secret exist only on the backend host. The Supabase service key is not used anywhere.
-- Scope the backend IAM user's upload and read permissions to the private video bucket. Grant `s3:DeleteObject` on `arn:aws:s3:::<bucket>/lectures/*` for lecture deletion. On a versioned bucket, S3 adds a delete marker and retains prior versions.
+- Scope the backend IAM role's upload and read permissions to the private video bucket. Grant `s3:DeleteObject` on `arn:aws:s3:::<bucket>/lectures/*` for lecture deletion. On a versioned bucket, S3 adds a delete marker and retains prior versions.
 - Use Razorpay test keys and a separate development Supabase project until launch.
 - Never paste real secrets into a prompt, a log, or a commit.
 
