@@ -232,6 +232,8 @@
 .recovery-page p { max-inline-size: 44ch; margin: 1rem 0 1.7rem; color: var(--muted); }
 .public-site .recovery-page h1 { max-inline-size: 18ch; }
 .recovery-page { display: flex; flex-direction: column; justify-content: center; }
+.not-found-page { align-items: center; text-align: center; }
+.not-found-page .actions { justify-content: center; }
 
 .academy-dialog {
   width: min(calc(100% - 2rem), 35rem);

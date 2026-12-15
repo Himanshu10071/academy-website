@@ -11,7 +11,7 @@ export default function NotFound() {
     <header className="public-header">
       <div className="public-wrap public-header-content"><AcademyBrand /></div>
     </header>
-    <main id="main-content" tabIndex={-1} className="public-wrap recovery-page">
+    <main id="main-content" tabIndex={-1} className="public-wrap recovery-page not-found-page">
       <h1>Page not found</h1>
       <p>This page may have moved. Browse the current courses or return to the homepage.</p>
       <div className="actions">
