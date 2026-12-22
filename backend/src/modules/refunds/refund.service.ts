@@ -4,7 +4,10 @@ import type { PoolClient } from "pg";
 import { withTransaction } from "../../lib/db.ts";
 import { AppError } from "../../lib/errors.ts";
 import { logger } from "../../lib/logger.ts";
-import { fetchRefundsForPayment, RazorpayAlreadyRefunded, refundPayment, refundReceipt, type RazorpayRefund } from "../../lib/razorpay.ts";
+import {
+  fetchRefundsForPayment, RazorpayAlreadyRefunded, RazorpayRefundError, refundPayment, refundReceipt,
+  type RazorpayRefund, type RazorpayRefundFailure,
+} from "../../lib/razorpay.ts";
 import { mapAdminPayment, mapAdminRefund, mapStudentRefund } from "./refund.mapper.ts";
 import {
   claimRefundApproval, failApprovedRefund, findAdminRefund, findRefundForWebhook, findRefundPaymentId, hasOpenRefund,
@@ -86,10 +89,25 @@ function matchesFullRefund(refund: RazorpayRefund, paymentId: string, amount: nu
 const failedNote = "Razorpay reported that the refund failed. An administrator can retry it.";
 const unconfirmedNote = "Razorpay could not confirm the refund. An administrator can retry it.";
 
-async function recordUpstreamFailure(id: string, attemptKey: string, requestId: string, confirmed: boolean) {
+async function recordUpstreamFailure(
+  id: string,
+  attemptKey: string,
+  requestId: string,
+  failure: RazorpayRefundFailure | {
+    stage: "refund_not_found" | "unexpected_error" | "payment_or_amount_mismatch" | "razorpay_reported_failure" | "finalization_mismatch";
+  },
+) {
+  logger.error(JSON.stringify({ event: "refund.upstream_failure", requestId, refundId: id, ...failure }));
+  const confirmed = failure.stage === "razorpay_reported_failure";
   const failed = await failApprovedRefund(id, attemptKey, confirmed ? failedNote : unconfirmedNote, confirmed);
   if (!failed) return adminRefund(id);
   logRefund(REFUND_STATUS.FAILED, requestId, failed.user_id, id);
+  if (failure.stage === "http_error" && failure.rejection === "insufficient_balance") {
+    throw new AppError(503, ERROR_CODE.REFUND_INSUFFICIENT_BALANCE, "Razorpay has insufficient balance for this refund.");
+  }
+  if (failure.stage === "http_error" && failure.rejection === "unspecified") {
+    throw new AppError(502, ERROR_CODE.REFUND_REJECTED_BY_PROVIDER, "Razorpay rejected the refund without a specific reason.");
+  }
   throw new AppError(503, ERROR_CODE.UPSTREAM_FAILED, "Razorpay could not complete the refund. Please try again.");
 }
 
@@ -114,19 +132,24 @@ export async function approveRefund(id: string, adminId: string, requestId: stri
   let result: RazorpayRefund;
   try {
     result = await issueRefund(approval.razorpay_payment_id, approval.amount, attemptKey);
-  } catch {
-    return recordUpstreamFailure(id, attemptKey, requestId, false);
+  } catch (error) {
+    const failure = error instanceof RazorpayRefundError
+      ? error.details
+      : { stage: error instanceof RazorpayAlreadyRefunded ? "refund_not_found" : "unexpected_error" } as const;
+    return recordUpstreamFailure(id, attemptKey, requestId, failure);
   }
 
   if (!matchesFullRefund(result, approval.razorpay_payment_id, approval.amount)) {
-    return recordUpstreamFailure(id, attemptKey, requestId, false);
+    return recordUpstreamFailure(id, attemptKey, requestId, { stage: "payment_or_amount_mismatch" });
   }
 
-  if (result.status === REFUND_STATUS.FAILED) return recordUpstreamFailure(id, attemptKey, requestId, true);
+  if (result.status === REFUND_STATUS.FAILED) {
+    return recordUpstreamFailure(id, attemptKey, requestId, { stage: "razorpay_reported_failure" });
+  }
   if (result.status === REFUND_STATUS.PROCESSED) {
     const outcome = await finalizeRefund(id, result, attemptKey);
     if (outcome.change) logRefund(outcome.change.status, requestId, outcome.change.userId, outcome.change.refundId);
-    if (outcome.errorNote) return recordUpstreamFailure(id, attemptKey, requestId, false);
+    if (outcome.errorNote) return recordUpstreamFailure(id, attemptKey, requestId, { stage: "finalization_mismatch" });
   } else {
     await savePendingRefundId(id, attemptKey, result.id);
   }

@@ -24,17 +24,68 @@ export type RazorpayRefund = z.infer<typeof refundEntity>;
 
 export class RazorpayAlreadyRefunded extends Error {}
 
+export type RazorpayRefundFailure = {
+  stage: "credentials_missing" | "transport" | "http_error" | "invalid_response";
+  method: string;
+  httpStatus?: number;
+  providerCode?: string;
+  providerReason?: string;
+  providerField?: string;
+  rejection?: "insufficient_balance" | "unspecified";
+  networkCode?: string;
+  invalidFields?: string[];
+};
+
+export class RazorpayRefundError extends AppError {
+  readonly details: RazorpayRefundFailure;
+
+  constructor(details: RazorpayRefundFailure) {
+    super(503, ERROR_CODE.UPSTREAM_FAILED, "Could not complete the refund through Razorpay.");
+    this.details = details;
+  }
+}
+
 export function refundReceipt(attemptKey: string) {
   return `ar_${attemptKey}`;
 }
 
-function refundUnavailable() {
-  return new AppError(503, ERROR_CODE.UPSTREAM_FAILED, "Could not complete the refund through Razorpay.");
+const diagnosticCode = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/).optional().catch(undefined);
+const providerError = z.object({
+  error: z.object({
+    description: z.string().optional(),
+    code: diagnosticCode,
+    reason: diagnosticCode,
+    field: diagnosticCode,
+  }),
+});
+const transportError = z.object({
+  name: diagnosticCode,
+  cause: z.object({ code: diagnosticCode }).optional(),
+});
+
+function refundHttpError(method: string, response: Response, error?: z.infer<typeof providerError>["error"]) {
+  const description = error?.description?.trim().replace(/[.!]$/, "").toLowerCase();
+  const failure = new RazorpayRefundError({
+    stage: "http_error", method, httpStatus: response.status,
+    providerCode: error?.code, providerReason: error?.reason, providerField: error?.field,
+  });
+  if (method === "POST" && response.status === 400) {
+    if (description === "your account does not have enough balance to carry out the refund operation" ||
+        description?.startsWith("your account does not have enough balance to carry out the refund operation. ") ||
+        error?.reason === "insufficient_balance") {
+      failure.details.rejection = "insufficient_balance";
+    } else if (description === "invalid request sent" ||
+      (!description && (!error?.reason || error.reason === "NA") && !error?.field)) {
+      failure.details.rejection = "unspecified";
+    }
+  }
+  return failure;
 }
 
 async function refundRequest(path: string, options?: RequestInit) {
   const { RAZORPAY_KEY_ID: key, RAZORPAY_KEY_SECRET: secret } = env;
-  if (!key || !secret) throw refundUnavailable();
+  const method = options?.method ?? "GET";
+  if (!key || !secret) throw new RazorpayRefundError({ stage: "credentials_missing", method });
 
   try {
     const headers = new Headers(options?.headers);
@@ -45,8 +96,11 @@ async function refundRequest(path: string, options?: RequestInit) {
       redirect: "error",
       signal: AbortSignal.timeout(4_000),
     });
-  } catch {
-    throw refundUnavailable();
+  } catch (error) {
+    const details = transportError.safeParse(error).data;
+    throw new RazorpayRefundError({
+      stage: "transport", method, networkCode: details?.cause?.code ?? details?.name,
+    });
   }
 }
 
@@ -58,15 +112,20 @@ export async function refundPayment(razorpayPaymentId: string, amountPaise: numb
   });
   const data: unknown = await response.json().catch(() => undefined);
   if (!response.ok) {
-    const error = z.object({ error: z.object({ description: z.string() }) }).safeParse(data);
-    if (response.status === 400 && error.success &&
-        /fully refunded already|already been (?:fully refunded|refunded fully)|already fully refunded|refund (?:has )?already been processed/i.test(error.data.error.description)) {
+    const error = providerError.safeParse(data).data?.error;
+    if (response.status === 400 &&
+        /fully refunded already|already been (?:fully refunded|refunded fully)|already fully refunded|refund (?:has )?already been processed/i.test(error?.description ?? "")) {
       throw new RazorpayAlreadyRefunded();
     }
-    throw refundUnavailable();
+    throw refundHttpError("POST", response, error);
   }
   const refund = refundEntity.safeParse(data);
-  if (!refund.success) throw refundUnavailable();
+  if (!refund.success) {
+    throw new RazorpayRefundError({
+      stage: "invalid_response", method: "POST", httpStatus: response.status,
+      invalidFields: refund.error.issues.map(({ path }) => path.join(".") || "(body)"),
+    });
+  }
   return refund.data;
 }
 
@@ -76,9 +135,15 @@ export async function fetchRefundsForPayment(razorpayPaymentId: string) {
   const collection = z.object({ items: z.array(refundEntity).max(pageSize) });
   for (let skip = 0; ; skip += pageSize) {
     const response = await refundRequest(`${encodeURIComponent(razorpayPaymentId)}/refunds?count=${pageSize}&skip=${skip}`);
-    if (!response.ok) throw refundUnavailable();
-    const page = collection.safeParse(await response.json().catch(() => undefined));
-    if (!page.success) throw refundUnavailable();
+    const data: unknown = await response.json().catch(() => undefined);
+    if (!response.ok) throw refundHttpError("GET", response, providerError.safeParse(data).data?.error);
+    const page = collection.safeParse(data);
+    if (!page.success) {
+      throw new RazorpayRefundError({
+        stage: "invalid_response", method: "GET", httpStatus: response.status,
+        invalidFields: page.error.issues.map(({ path }) => path.join(".") || "(body)"),
+      });
+    }
     refunds.push(...page.data.items);
     if (page.data.items.length < pageSize) return refunds;
   }

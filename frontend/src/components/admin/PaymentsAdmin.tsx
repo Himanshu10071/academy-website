@@ -6,7 +6,7 @@ import { useCallback, useRef, useState } from "react";
 import { useAdminResource } from "../../hooks/use-admin-resource";
 import { approveRefund, listAdminPayments, listAdminRefunds, rejectRefund } from "../../lib/api/refunds";
 import { formatPrice } from "../../lib/catalog-format";
-import { refundError } from "../../lib/errors";
+import { refundApprovalError } from "../../lib/errors";
 import { formatPaymentDate, refundStatusLabel } from "../../lib/refund-format";
 import { useAccount } from "../layout/AccountProvider";
 import { RefundNoteDialog } from "../payment/RefundNoteDialog";
@@ -54,7 +54,7 @@ function PaymentTable({ payments, onPage }: { payments: AdminPaymentPage; onPage
 function RefundQueue({ requests, busy, onApprove, onReject, filtered }: {
   requests: AdminRefundRequest[];
   busy: boolean;
-  onApprove: (id: string) => void;
+  onApprove: (refund: AdminRefundRequest) => void;
   onReject: (refund: AdminRefundRequest) => void;
   filtered: boolean;
 }) {
@@ -78,11 +78,11 @@ function RefundQueue({ requests, busy, onApprove, onReject, filtered }: {
       </dl>
       {(refund.status === REFUND_STATUS.REQUESTED || refund.status === REFUND_STATUS.FAILED) && <div className="actions">
         {refund.status === REFUND_STATUS.REQUESTED && <>
-          <button className="button button-primary" type="button" disabled={busy} onClick={() => onApprove(refund.id)}>Approve refund</button>
+          <button className="button button-primary" type="button" disabled={busy} onClick={() => onApprove(refund)}>Approve refund</button>
           <button className="button button-secondary" type="button" disabled={busy} onClick={() => onReject(refund)}>Reject refund</button>
         </>}
         {refund.status === REFUND_STATUS.FAILED &&
-          <button className="button button-primary" type="button" disabled={busy} onClick={() => onApprove(refund.id)}>Retry refund</button>}
+          <button className="button button-primary" type="button" disabled={busy} onClick={() => onApprove(refund)}>Retry refund</button>}
       </div>}
   </li>)}</ul>;
 }
@@ -111,7 +111,7 @@ export function PaymentsAdmin({ initialView }: { initialView: View }) {
     reload();
   }
 
-  function approve(id: string) {
+  function approve({ id, amountPaise }: AdminRefundRequest) {
     if (!token) return;
     setActionError("");
     setActionMessage("");
@@ -122,7 +122,7 @@ export function PaymentsAdmin({ initialView }: { initialView: View }) {
         if (refund.status === REFUND_STATUS.APPROVED) setActionMessage("Refund approved. Awaiting confirmation from Razorpay.");
         if (refund.status === REFUND_STATUS.FAILED) setActionError("Razorpay could not process the refund. Review the request before retrying.");
       } catch (failure) {
-        setActionError(refundError(failure, "Could not approve the refund. Please try again."));
+        setActionError(refundApprovalError(failure, amountPaise));
       } finally {
         setData(undefined);
         reload();

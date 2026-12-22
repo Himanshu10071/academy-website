@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { app } from "../../src/app.ts";
 import { database } from "../../src/lib/db.ts";
-import { RazorpayAlreadyRefunded, refundReceipt, type RazorpayRefund } from "../../src/lib/razorpay.ts";
+import { RazorpayAlreadyRefunded, RazorpayRefundError, refundReceipt, type RazorpayRefund } from "../../src/lib/razorpay.ts";
 import { finalizeRefund } from "../../src/modules/refunds/refund.service.ts";
 
 const { verifyAccessToken, createRazorpayOrder, refundPayment, fetchRefundsForPayment, testDatabaseUrl, secret } = vi.hoisted(() => ({
@@ -271,6 +271,25 @@ describe.skipIf(!testDatabaseUrl)("refunds with PostgreSQL", () => {
     expect(refundPayment.mock.calls).toEqual([
       [providerPaymentId, amount, before.razorpay_attempt_key], [providerPaymentId, amount, before.razorpay_attempt_key],
     ]);
+  });
+
+  it.each([
+    ["unspecified", 502, ERROR_CODE.REFUND_REJECTED_BY_PROVIDER],
+    ["insufficient_balance", 503, ERROR_CODE.REFUND_INSUFFICIENT_BALANCE],
+  ] as const)("returns an admin error for a %s rejection while retaining access and the attempt key", async (rejection, status, code) => {
+    const id = await createRequest();
+    const before = await readState(id);
+    refundPayment.mockRejectedValueOnce(new RazorpayRefundError({ stage: "http_error", method: "POST", httpStatus: 400, rejection }));
+    const response = await approve(id);
+    expect(response.status).toBe(status);
+    expect(response.body.error.code).toBe(code);
+    expect(await readState(id)).toMatchObject({
+      status: REFUND_STATUS.FAILED, payment_status: PAYMENT_STATUS.CAPTURED, enrollment_status: ENROLLMENT_STATUS.PAID,
+      razorpay_attempt_key: before.razorpay_attempt_key,
+    });
+    expect((await history()).body).toEqual(expect.arrayContaining([expect.objectContaining({
+      id, adminNote: "Razorpay could not confirm the refund. An administrator can retry it.",
+    })]));
   });
 
   it("claims one concurrent approval before calling Razorpay", async () => {

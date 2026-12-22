@@ -1,6 +1,7 @@
 import { ERROR_CODE } from "@academy/shared";
 
 import { ApiError } from "./api/client";
+import { formatPrice } from "./catalog-format";
 
 export function profileError(error: unknown, fallback: string) {
   if (!(error instanceof ApiError)) return fallback;
@@ -49,4 +50,16 @@ export function refundError(error: unknown, fallback = "Could not save the refun
     case ERROR_CODE.UPSTREAM_FAILED: return "Razorpay could not complete the refund. You can retry it from the Failed filter.";
     default: return fallback;
   }
+}
+
+export function refundApprovalError(error: unknown, amountPaise: number) {
+  if (error instanceof ApiError) {
+    switch (error.failure.code) {
+      case ERROR_CODE.REFUND_INSUFFICIENT_BALANCE:
+        return `Razorpay has insufficient balance for this ${formatPrice(amountPaise)} refund. Check your available balance in Razorpay before retrying.`;
+      case ERROR_CODE.REFUND_REJECTED_BY_PROVIDER:
+        return `Razorpay rejected this ${formatPrice(amountPaise)} refund without a specific reason. Check your available balance in Razorpay before retrying.`;
+    }
+  }
+  return refundError(error, "Could not approve the refund. Please try again.");
 }
