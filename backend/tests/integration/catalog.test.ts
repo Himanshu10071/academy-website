@@ -125,6 +125,29 @@ describe.skipIf(!testDatabaseUrl)("catalog API with PostgreSQL", () => {
     expect(student.body.error.code).toBe(ERROR_CODE.FORBIDDEN);
   });
 
+  it("validates contact fields on teacher create and update, and allows them to be cleared", async () => {
+    const path = `${admin}/teachers`;
+    const created = await asAdmin(request(app).post(path)).send({
+      name: "Contact test", phone: " 9876543210 ", email: " teacher@example.test ",
+    });
+    expect(created.status).toBe(201);
+    extraTeachers.push(created.body.id);
+    expect(created.body).toMatchObject({ phone: "+919876543210", email: "teacher@example.test" });
+
+    const editPath = `${path}/${created.body.id}`;
+    for (const invalidContact of [{ phone: "91987654321012" }, { phone: "919876543210123" }, { email: "teacher@example" }]) {
+      const rejectedCreate = await asAdmin(request(app).post(path)).send({ name: "Invalid contact", ...invalidContact });
+      if (rejectedCreate.status === 201) extraTeachers.push(rejectedCreate.body.id);
+      expect(rejectedCreate.status).toBe(400);
+      expect((await asAdmin(request(app).patch(editPath)).send(invalidContact)).status).toBe(400);
+    }
+    const { rows: [saved] } = await database.query("SELECT phone_number, email FROM public.teachers WHERE id = $1", [created.body.id]);
+    expect(saved).toEqual({ phone_number: "+919876543210", email: "teacher@example.test" });
+    const cleared = await asAdmin(request(app).patch(editPath)).send({ phone: null, email: null });
+    expect(cleared.status).toBe(200);
+    expect(cleared.body).toMatchObject({ phone: null, email: null });
+  });
+
   it("publishes only safe metadata and excludes hidden and unfinished lectures", async () => {
     const course = await addCourse({ published: true });
     const ready = await addLecture(course.id, "Public lecture", 1, VIDEO_STATUS.READY);

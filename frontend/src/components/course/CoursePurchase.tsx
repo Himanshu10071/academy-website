@@ -1,6 +1,6 @@
 "use client";
 
-import { ROLE, type PublicCourse } from "@academy/shared";
+import { ROLE, isIndianMobile, type PublicCourse } from "@academy/shared";
 import Link from "next/link";
 
 import { useOwnedCourses } from "../../hooks/use-owned-courses";
@@ -25,7 +25,7 @@ export function CoursePurchase({ course }: { course: Pick<PublicCourse, "id" | "
     </>;
   }
   if (profile?.role !== ROLE.STUDENT) return null;
-  if (!profile.phone?.trim()) {
+  if (!isIndianMobile(profile.phone)) {
     return <>
       <button className="button button-primary" type="button" onClick={() => edit("phone")}>Add phone number</button>
       <p className="purchase-hint">A phone number is required before checkout.</p>

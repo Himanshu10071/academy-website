@@ -1,6 +1,6 @@
 "use client";
 
-import { ROLE, type Profile, type PublicCourse } from "@academy/shared";
+import { ROLE, isIndianMobile, type Profile, type PublicCourse } from "@academy/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -119,7 +119,7 @@ export function Checkout({ course, publicKey }: { course: Course; publicKey?: st
               onClick={() => void signIn(coursePath)}>Sign in to buy</button>
           </>}
           {profile && profile.role !== ROLE.STUDENT && <p role="alert">Sign in as a student to buy a course.</p>}
-          {profile?.role === ROLE.STUDENT && (!profile.phone?.trim() ? <>
+          {profile?.role === ROLE.STUDENT && (!isIndianMobile(profile.phone) ? <>
             <p>Add your mobile number to continue to Razorpay.</p>
             <button className="button button-primary" type="button" onClick={() => edit("phone")}>Add phone number</button>
           </> : token && <>

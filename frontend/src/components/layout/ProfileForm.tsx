@@ -1,6 +1,6 @@
 "use client";
 
-import type { Profile, UpdateProfile } from "@academy/shared";
+import { INDIAN_MOBILE_HINT, INDIAN_MOBILE_PATTERN, type Profile, type UpdateProfile } from "@academy/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { profileError } from "../../lib/errors";
@@ -74,8 +74,8 @@ export function ProfileForm({ mode, profile, save, close }: Props) {
           Phone number
           <input name="phone" type="tel" autoComplete="tel" defaultValue={storedPhone}
             required={mode === "phone" || Boolean(storedPhone)}
-            aria-describedby="phone-hint" />
-          <span id="phone-hint" className="profile-field-hint">Enter a 10-digit Indian mobile number. You can include +91 without spaces.</span>
+            pattern={INDIAN_MOBILE_PATTERN} title={INDIAN_MOBILE_HINT} aria-describedby="phone-hint" />
+          <span id="phone-hint" className="profile-field-hint">{INDIAN_MOBILE_HINT}</span>
         </label>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="actions">

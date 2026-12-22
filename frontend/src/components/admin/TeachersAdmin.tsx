@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminTeacher, TeacherInput } from "@academy/shared";
+import { EMAIL_MAX_LENGTH, INDIAN_MOBILE_HINT, INDIAN_MOBILE_PATTERN, isIndianMobile, type AdminTeacher, type TeacherInput } from "@academy/shared";
 import { useRef, useState, type FormEvent } from "react";
 
 import { useAdminCatalog } from "../../hooks/use-admin-catalog";
@@ -74,6 +74,7 @@ export function TeachersAdmin() {
             <div><strong className="admin-record-name">{teacher.name}</strong>
               <span className={teacher.isActive ? "catalog-status" : "catalog-status catalog-status-neutral"}>{teacher.isActive ? "Active" : "Inactive"}</span>
               {!teacher.isActive && !teacher.hasUploadedImage && <p>Upload a photo to activate.</p>}
+              {teacher.phone && !isIndianMobile(teacher.phone) && <p>Review the saved phone number.</p>}
             </div>
             <div className="actions">
               <button className="button button-secondary" type="button" disabled={busy} onClick={() => openEditor(teacher)}>Edit</button>
@@ -97,8 +98,12 @@ export function TeachersAdmin() {
                   setData((previous) => previous?.map((item) => item.id === editing?.id
                     ? { ...item, hasUploadedImage: false, photoUrl: null } : item));
                 }} />
-              <label>Email<input name="email" type="email" defaultValue={editing?.email ?? ""} /></label>
-              <label>Phone<input name="phone" type="tel" defaultValue={editing?.phone ?? ""} maxLength={40} /></label>
+              <label>Email<input name="email" type="email" autoComplete="email" maxLength={EMAIL_MAX_LENGTH}
+                defaultValue={editing?.email ?? ""} /></label>
+              <label>Phone<input name="phone" type="tel" autoComplete="tel" pattern={INDIAN_MOBILE_PATTERN}
+                title={INDIAN_MOBILE_HINT} aria-describedby="teacher-phone-hint" defaultValue={editing?.phone ?? ""} />
+                <span id="teacher-phone-hint">{INDIAN_MOBILE_HINT}</span>
+              </label>
               <div className="actions">
                 <button className="button button-primary" type="submit">{busy && image ? "Saving image…" : "Save teacher"}</button>
                 {editing && <button className="button button-secondary" type="button" onClick={() => openEditor(null)}>Cancel</button>}

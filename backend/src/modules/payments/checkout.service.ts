@@ -1,4 +1,4 @@
-import { ENROLLMENT_STATUS, ERROR_CODE, ROLE, type CheckoutOrder, type EnrollmentStatus } from "@academy/shared";
+import { ENROLLMENT_STATUS, ERROR_CODE, ROLE, isIndianMobile, type CheckoutOrder, type EnrollmentStatus } from "@academy/shared";
 
 import { withTransaction } from "../../lib/db.ts";
 import { AppError } from "../../lib/errors.ts";
@@ -20,7 +20,9 @@ export function checkout(userId: string, courseId: string): Promise<CheckoutOrde
     if (enrollment?.status === ENROLLMENT_STATUS.PAID) {
       throw new AppError(409, ERROR_CODE.ALREADY_ENROLLED, "You already own this course.");
     }
-    if (!profile.phone_number?.trim()) throw new AppError(400, ERROR_CODE.PROFILE_INCOMPLETE, "Add a phone number before checkout.");
+    if (!isIndianMobile(profile.phone_number)) {
+      throw new AppError(400, ERROR_CODE.PROFILE_INCOMPLETE, "Add a valid Indian mobile number before checkout.");
+    }
 
     const enrollmentId = enrollment?.id ?? await createPendingEnrollment(client, userId, courseId);
     const existing = await findOpenOrder(client, enrollmentId);

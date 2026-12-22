@@ -98,13 +98,25 @@ it("retries after dismissal and preserves a later payment failure when the modal
 
 it.each([
   [ERROR_CODE.ALREADY_ENROLLED, 409, "You already own this course"],
-  [ERROR_CODE.PROFILE_INCOMPLETE, 400, "Add a phone number to your profile before paying"],
+  [ERROR_CODE.PROFILE_INCOMPLETE, 400, "Add a valid Indian mobile number to your profile before paying"],
 ] as const)("shows a friendly error for %s", async (code, status, message) => {
   fetchRequest.mockResolvedValueOnce(Response.json({ error: { code, message: "API error", requestId: "fixture" } }, { status }));
   render(<Checkout course={course} publicKey={publicKey} />);
   fireEvent.click(screen.getByRole("button", { name: "Continue to payment" }));
   expect((await screen.findByRole("alert")).textContent).toContain(message);
   expect(widgets).toHaveLength(0);
+});
+
+it("asks the student to correct a legacy phone before starting checkout", () => {
+  const account = useAccount();
+  vi.mocked(useAccount).mockReturnValue({
+    ...account, profile: { ...account.profile!, phone: "919876543210123" },
+  });
+  render(<Checkout course={course} publicKey={publicKey} />);
+  expect(screen.queryByRole("button", { name: "Continue to payment" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Add phone number" }));
+  expect(account.edit).toHaveBeenCalledWith("phone");
+  expect(fetchRequest).not.toHaveBeenCalled();
 });
 
 it("handles a missing public key before loading Razorpay", () => {

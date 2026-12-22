@@ -121,6 +121,19 @@ describe.skipIf(!testDatabaseUrl)("student checkout with PostgreSQL", () => {
     expect(await rows()).toEqual([]);
   });
 
+  it("requires correction of an invalid legacy phone before checkout", async () => {
+    await database.query("UPDATE public.profiles SET phone_number = $2 WHERE id = $1", [noPhoneId, "919876543210123"]);
+    try {
+      const response = await checkout("no-phone");
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe(ERROR_CODE.PROFILE_INCOMPLETE);
+      expect(createRazorpayOrder).not.toHaveBeenCalled();
+      expect(await rows()).toEqual([]);
+    } finally {
+      await database.query("UPDATE public.profiles SET phone_number = NULL WHERE id = $1", [noPhoneId]);
+    }
+  });
+
   it("rejects unpublished courses and client-provided amounts", async () => {
     expect((await checkout().send({ amount: 100 })).body.error.code).toBe(ERROR_CODE.VALIDATION_FAILED);
     await database.query("UPDATE public.courses SET is_published = FALSE WHERE id = $1", [courseId]);

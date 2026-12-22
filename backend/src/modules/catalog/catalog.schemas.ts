@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { contactEmailSchema, indianMobileSchema } from "../../lib/contact.schemas.ts";
+
 const name = z.string().trim().min(1).max(150);
 const slug = z.string().max(180).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const description = z.string().trim().max(10_000);
@@ -8,8 +10,8 @@ const teacherFields = z.strictObject({
   name,
   bio: description.nullable().default(null),
   photoUrl: url.default(null),
-  email: z.email().max(254).nullable().default(null),
-  phone: z.string().trim().min(1).max(40).nullable().default(null),
+  email: contactEmailSchema.nullable().default(null),
+  phone: indianMobileSchema.nullable().default(null),
 });
 const courseFields = z.strictObject({
   name: name.min(3),
@@ -30,8 +32,8 @@ export const updateTeacherSchema = z.strictObject({
   name: name.optional(),
   bio: description.nullable().optional(),
   photoUrl: url.optional(),
-  email: z.email().max(254).nullable().optional(),
-  phone: z.string().trim().min(1).max(40).nullable().optional(),
+  email: contactEmailSchema.nullable().optional(),
+  phone: indianMobileSchema.nullable().optional(),
   isActive: z.boolean().optional(),
 }).refine(isNonempty);
 export const createCourseSchema = courseFields;

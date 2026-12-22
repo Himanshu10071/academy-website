@@ -1,6 +1,6 @@
 "use client";
 
-import { ROLE } from "@academy/shared";
+import { ROLE, isIndianMobile } from "@academy/shared";
 import Link from "next/link";
 import { useRef } from "react";
 
@@ -38,7 +38,7 @@ export function AccountMenu() {
         <Link href="/my-courses" onClick={() => close()}>My Courses</Link>
         {profile.role === ROLE.ADMIN && <Link href="/admin" onClick={() => close()}>Manage catalog</Link>}
         <button type="button" onClick={() => { close(true); edit("edit"); }}>Edit profile</button>
-        {!profile.phone?.trim() && <button type="button" onClick={() => { close(true); edit("phone"); }}>Add phone number</button>}
+        {!isIndianMobile(profile.phone) && <button type="button" onClick={() => { close(true); edit("phone"); }}>Add phone number</button>}
       </>}
       <button type="button" disabled={busy} onClick={() => { close(true); void logout(); }}>Sign out</button>
     </div>

@@ -67,7 +67,7 @@ Why the backend is separate from Next.js: the payment webhook needs an always-av
 - Demo lectures are standalone and free. They belong to no course.
 - Courses, demos, and teachers can be created without images. A course or demo requires an S3 thumbnail upload before publication, and a teacher requires an S3 photo upload before activation. New teachers start inactive.
 - Progress and completion tracking is **not** part of the current scope.
-- Phone number is required before checkout (not before login).
+- A valid Indian mobile number is required before checkout (not before login). Student and teacher phone fields accept a 10-digit Indian mobile number with an optional +91 prefix. Teacher phone and email are optional.
 
 ## 7. Data model summary
 

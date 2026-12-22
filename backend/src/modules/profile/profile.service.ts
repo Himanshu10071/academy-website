@@ -17,8 +17,7 @@ export async function getActiveProfile(id: string) {
 }
 
 export async function saveProfile(id: string, updates: UpdateProfile) {
-  const phone = updates.phone;
-  const row = await updateProfile(id, { name: updates.name, phone: phone && (phone.startsWith("+91") ? phone : `+91${phone}`) });
+  const row = await updateProfile(id, updates);
   // Check the current state if access changed between authentication and the update.
   if (!row) activeProfile(await findProfile(id));
   return activeProfile(row);

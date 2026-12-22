@@ -1,6 +1,6 @@
 "use client";
 
-import type { Profile, UpdateProfile } from "@academy/shared";
+import { isIndianMobile, type Profile, type UpdateProfile } from "@academy/shared";
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -98,7 +98,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (controller.signal.aborted || sessionId.current !== me.id) return;
       setProfile(me);
       setError("");
-      if (me.phone?.trim() || prompted.current.has(me.id)) return;
+      if (isIndianMobile(me.phone) || prompted.current.has(me.id)) return;
       prompted.current.add(me.id);
       try {
         const key = `prince-academy:profile-prompt:${me.id}`;
