@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { CatalogImage } from "../../../../components/course/CatalogImage";
 import { CourseCurriculum } from "../../../../components/course/Curriculum";
+import { CourseOwnershipProvider } from "../../../../components/course/CourseOwnership";
 import { CoursePurchase } from "../../../../components/course/CoursePurchase";
 import { PaymentSuccessToast } from "../../../../components/payment/PaymentSuccessToast";
 import { Arrow } from "../../../../components/ui/Arrow";
@@ -27,7 +28,7 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
     </main>;
   }
 
-  return <main id="main-content" tabIndex={-1} className="public-wrap course-detail">
+  return <CourseOwnershipProvider><main id="main-content" tabIndex={-1} className="public-wrap course-detail">
     <PaymentSuccessToast destination={`/courses/${course.slug}`} />
     <Link className="public-text-link" href="/#courses"><Arrow direction="left" /> All courses</Link>
     <div className="course-overview">
@@ -60,5 +61,5 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
         {course.teacher.bio && <p>{course.teacher.bio}</p>}
       </section>
     </div>
-  </main>;
+  </main></CourseOwnershipProvider>;
 }

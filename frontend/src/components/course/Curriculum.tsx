@@ -3,9 +3,8 @@
 import type { PublicLecture } from "@academy/shared";
 import Link from "next/link";
 
-import { useOwnedCourses } from "../../hooks/use-owned-courses";
 import { formatDuration } from "../../lib/catalog-format";
-import { useAccount } from "../layout/AccountProvider";
+import { useCourseOwnership } from "./CourseOwnership";
 
 export function Curriculum({ lectures, watchLinks, activeId }: {
   lectures: PublicLecture[]; watchLinks?: boolean; activeId?: string;
@@ -32,7 +31,6 @@ export function Curriculum({ lectures, watchLinks, activeId }: {
 }
 
 export function CourseCurriculum({ courseId, lectures }: { courseId: string; lectures: PublicLecture[] }) {
-  const { token } = useAccount();
-  const ownership = useOwnedCourses(token);
+  const ownership = useCourseOwnership();
   return <Curriculum lectures={lectures} watchLinks={ownership?.courses?.some((course) => course.id === courseId)} />;
 }

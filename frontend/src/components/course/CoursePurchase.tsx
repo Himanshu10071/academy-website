@@ -3,13 +3,13 @@
 import { ROLE, isIndianMobile, type PublicCourse } from "@academy/shared";
 import Link from "next/link";
 
-import { useOwnedCourses } from "../../hooks/use-owned-courses";
 import { formatPrice } from "../../lib/catalog-format";
 import { useAccount } from "../layout/AccountProvider";
+import { useCourseOwnership } from "./CourseOwnership";
 
 export function CoursePurchase({ course }: { course: Pick<PublicCourse, "id" | "slug" | "pricePaise"> }) {
-  const { ready, signedIn, token, profile, accountError, busy, signIn, edit } = useAccount();
-  const ownership = useOwnedCourses(token);
+  const { ready, signedIn, profile, accountError, busy, signIn, edit } = useAccount();
+  const ownership = useCourseOwnership();
 
   if (accountError && (!ready || (signedIn && !profile))) return null;
   if (!ready || (signedIn && (!profile || !ownership))) return <p role="status">Checking course access…</p>;

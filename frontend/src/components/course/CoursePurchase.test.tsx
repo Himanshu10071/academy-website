@@ -2,12 +2,12 @@ import { ROLE } from "@academy/shared";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { useOwnedCourses } from "../../hooks/use-owned-courses";
 import { useAccount } from "../layout/AccountProvider";
+import { useCourseOwnership } from "./CourseOwnership";
 import { CoursePurchase } from "./CoursePurchase";
 
 vi.mock("../layout/AccountProvider", () => ({ useAccount: vi.fn() }));
-vi.mock("../../hooks/use-owned-courses", () => ({ useOwnedCourses: vi.fn() }));
+vi.mock("./CourseOwnership", () => ({ useCourseOwnership: vi.fn() }));
 
 const course = { id: "course-1", slug: "jee-maths", pricePaise: 49900 };
 const signIn = vi.fn();
@@ -21,12 +21,12 @@ const account: ReturnType<typeof useAccount> = {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(useAccount).mockReturnValue(account);
-  vi.mocked(useOwnedCourses).mockReturnValue({ token: "test-token", courses: [] });
+  vi.mocked(useCourseOwnership).mockReturnValue({ token: "test-token", courses: [] });
 });
 afterEach(cleanup);
 
 it("waits for both the profile and ownership", () => {
-  vi.mocked(useOwnedCourses).mockReturnValue(undefined);
+  vi.mocked(useCourseOwnership).mockReturnValue(undefined);
   render(<CoursePurchase course={course} />);
   expect(screen.getByRole("status").textContent).toContain("Checking course access");
   expect(screen.queryByRole("link", { name: /buy/i })).toBeNull();
@@ -41,7 +41,7 @@ it("returns a signed-out student to this course after sign-in", () => {
 
 it("lets a paid student jump to the curriculum even without a phone", () => {
   vi.mocked(useAccount).mockReturnValue({ ...account, profile: { ...account.profile!, phone: null } });
-  vi.mocked(useOwnedCourses).mockReturnValue({ token: "test-token", courses: [{
+  vi.mocked(useCourseOwnership).mockReturnValue({ token: "test-token", courses: [{
     ...course, name: "Maths", teacherName: "Teacher", thumbnailUrl: null, lectureCount: 1,
     paymentId: null, refundEligibleUntil: null, hasOpenRefund: false,
   }] });
